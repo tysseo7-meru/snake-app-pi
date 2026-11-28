@@ -937,6 +937,11 @@ function healLocalFromServer(name, score) {
   const merged = collapseScores(list.concat([{ name, score, date: row ? row.date : Date.now() }]));
   try { localStorage.setItem('snakeHighScores', JSON.stringify(merged.slice(0, 30))); } catch (e) {}
 }
+// Score docs are keyed by the Pi username when signed in with Pi: the Pi
+// uid differs between app registrations (testnet app vs mainnet app), so
+// keying by uid split one person's best into one row per app. The username
+// is the same in every app. Without Pi sign-in, fall back to the local id.
+function scoreDocId() { return (typeof piUser !== 'undefined' && piUser && piUser.username) ? 'pi:' + piUser.username : myId; }
 function submitScore() {
   const col = scoresCol();
   if (!col || !myId || !fbDb) return;
@@ -948,13 +953,19 @@ function submitScore() {
     if (pend && pend.score > best) { best = Math.floor(pend.score); name = String(pend.name || name).slice(0, 24); }
     if (best <= 0) return;
     try { localStorage.setItem('snakePendingBest', JSON.stringify({ name, score: best })); } catch (e) {}
-    const ref = col.doc(myId);
-    fbDb.runTransaction(tx => tx.get(ref).then(snap => {
-      const cur = snap.exists && typeof snap.data().score === 'number' ? snap.data().score : 0;
-      if (cur >= best) return cur; // server already holds at least this much: never lower it
-      tx.set(ref, { name, score: best, t: Date.now() });
-      return best;
-    })).then(held => {
+    const ref = col.doc(scoreDocId());
+    const legacyRef = scoreDocId() !== myId ? col.doc(myId) : null; // pre-unification doc, keyed by the app-scoped uid
+    fbDb.runTransaction(tx => {
+      const reads = legacyRef ? Promise.all([tx.get(ref), tx.get(legacyRef)]) : tx.get(ref).then(s => [s, null]);
+      return reads.then(([snap, legacySnap]) => {
+        const refScore = snap.exists && typeof snap.data().score === 'number' ? snap.data().score : 0;
+        let cur = refScore;
+        if (legacySnap && legacySnap.exists && typeof legacySnap.data().score === 'number') cur = Math.max(cur, legacySnap.data().score);
+        const target = Math.max(cur, best); // never lower the best already held, including the legacy doc's
+        if (refScore < target) tx.set(ref, { name, score: target, t: Date.now() });
+        return target;
+      });
+    }).then(held => {
       try { localStorage.removeItem('snakePendingBest'); } catch (e) {}
       if (typeof held === 'number') healLocalFromServer(name, Math.floor(held));
       renderGlobalScores();
@@ -967,12 +978,15 @@ function renderGlobalScores() {
   col.orderBy('score', 'desc').limit(50).get().then(snap => {
     const rows = [];
     snap.forEach(d => { const v = d.data(); if (v && typeof v.score === 'number') rows.push({ id: d.id, name: String(v.name || '???'), score: v.score }); });
-    const own = rows.find(r => r.id === myId);
+    const own = rows.find(r => r.id === myId || r.id === scoreDocId());
     if (own) healLocalFromServer(own.name, Math.floor(own.score));
     if (!rows.length) return;
     const el = document.getElementById('hsList'); if (!el) return;
     const t = document.getElementById('hsTitle'); if (t) t.textContent = T('hsAll');
-    el.innerHTML = rows.slice(0, 20).map((r, i) => `<div class="${r.id === myId ? 'me' : ''}">${i + 1}. ${esc(r.name)}　${Math.floor(r.score)}</div>`).join('');
+    const byName = new Map(); // one row per name: keep the highest score (older per-app rows may still exist)
+    rows.forEach(r => { const e = byName.get(r.name); if (!e || r.score > e.score) byName.set(r.name, r); });
+    const merged = [...byName.values()].sort((a, b) => b.score - a.score);
+    el.innerHTML = merged.slice(0, 20).map((r, i) => `<div class="${(r.id === myId || r.id === scoreDocId()) ? 'me' : ''}">${i + 1}. ${esc(r.name)}　${Math.floor(r.score)}</div>`).join('');
   }).catch(() => {});
 }
 
@@ -1013,7 +1027,7 @@ document.querySelectorAll('.langbtn').forEach(b => b.addEventListener('click', (
 }));
 applyLang();
 piBoot();
-document.getElementById('verTag').textContent = 'Snake Park Pi v28';
+document.getElementById('verTag').textContent = 'Snake Park Pi v29';
 
 // ---------------- Pi Network sign-in (Pi Browser build) ----------------
 // App Studio flow: Pi.init -> Pi.authenticate(["username"]) -> exchange the
