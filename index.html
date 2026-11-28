@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ja">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
@@ -268,8 +268,8 @@ function hexTile() {
   return c;
 }
 const BOT_NAMES = ['Pochi','Hana','Sora','Mugi','Coco','Rin','Taro','Yuki','Mame','Fuku','Saku','Kiki','Momo','Nana','Peko','Toto','Umi','Waka','Lulu'];
-let LANG = 'ja';
-try { LANG = localStorage.getItem('snakeLang') || 'ja'; } catch (e) {}
+let LANG = 'en';
+try { LANG = localStorage.getItem('snakeLang') || 'en'; } catch (e) {}
 const STR = {
   ja: { title: 'Snake Park', desc: '光る粒を食べて長くなろう。他の蛇の体に頭が当たると負け。逆に、自分の体に当てさせれば相手が粒になって食べられる。押している間はブースト（速くなる代わりに少しずつ短くなる）。',
         ph: '名前（例：アキラ）', play: 'あそぶ', how: 'PC：マウスで向き、押している間ブースト／ スマホ：触れた所からドラッグで向き（スティック操作）、右下ボタン長押しでブースト。横画面でも遊べます',
@@ -292,7 +292,7 @@ const STR = {
         boostPlay: 'Play with Always Boost (0.1 Pi)', testBoost: 'Test: Always Boost (free)',
         payWait: 'Processing your payment…', payNg: 'The payment did not complete.' }
 };
-if (!STR[LANG]) { LANG = 'ja'; try { localStorage.setItem('snakeLang', LANG); } catch (e) {} } // heal a bad stored language value
+if (!STR[LANG]) { LANG = 'en'; try { localStorage.setItem('snakeLang', LANG); } catch (e) {} } // heal a bad stored language value
 function T(k) { const d = STR[LANG] || STR.ja; const v = d[k]; return v !== undefined ? v : k; }
 function botNames() { return BOT_NAMES; }
 function applyLang() {
@@ -1034,7 +1034,7 @@ document.querySelectorAll('.langbtn').forEach(b => b.addEventListener('click', (
 }));
 applyLang();
 piBoot();
-document.getElementById('verTag').textContent = 'Snake Park Pi v31';
+document.getElementById('verTag').textContent = 'Snake Park Pi v32';
 
 // ---------------- Pi Network sign-in (Pi Browser build) ----------------
 // App Studio flow: Pi.init -> Pi.authenticate(["username"]) -> exchange the
