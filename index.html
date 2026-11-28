@@ -317,7 +317,7 @@ function randInArena(margin) {
 let orbs = [];        // {x,y,r,val,color,glow}
 let snakes = [];      // snake objects
 let player = null;
-let running = false, camShake = 0, feedMsgs = [];
+let running = false, demoMode = true, camShake = 0, feedMsgs = [];
 
 function makeOrb(x, y, val, big) {
   return { x, y, r: big ? rand(4.5, 6.5) : rand(2.6, 4.4), val: val || 1,
@@ -945,12 +945,15 @@ function scoreDocId() { return (typeof piUser !== 'undefined' && piUser && piUse
 function submitScore() {
   const col = scoresCol();
   if (!col || !myId || !fbDb) return;
+  if (demoMode) return; // the backdrop demo (named "You") must never be submitted
   try {
     const mine = player ? loadHighScores().find(e => e.name === player.name) : null;
     let best = mine ? Math.floor(mine.score) : (player ? Math.floor(player.score) : 0);
     let name = String((player && player.name) || '???').slice(0, 24);
     const pend = pendingBest();
-    if (pend && pend.score > best) { best = Math.floor(pend.score); name = String(pend.name || name).slice(0, 24); }
+    const signedName = (typeof piUser !== 'undefined' && piUser && piUser.username) ? piUser.username : null;
+    if (pend && pend.score > best && (!signedName || pend.name === signedName)) { best = Math.floor(pend.score); name = String(pend.name || name).slice(0, 24); }
+    if (signedName) name = signedName; // the score row always carries the verified Pi username
     if (best <= 0) return;
     try { localStorage.setItem('snakePendingBest', JSON.stringify({ name, score: best })); } catch (e) {}
     const ref = col.doc(scoreDocId());
@@ -1002,6 +1005,7 @@ function startGame() {
   startBoostMode = false; // the unlock lasts for this one game only
   boostBtn.classList.toggle('on', !!(player && player.alwaysBoost));
   bgmStart();
+  demoMode = false;
   running = true;
   publishNow();
   startScr.classList.add('hidden'); overScr.classList.add('hidden');
@@ -1027,7 +1031,7 @@ document.querySelectorAll('.langbtn').forEach(b => b.addEventListener('click', (
 }));
 applyLang();
 piBoot();
-document.getElementById('verTag').textContent = 'Snake Park Pi v29';
+document.getElementById('verTag').textContent = 'Snake Park Pi v30';
 
 // ---------------- Pi Network sign-in (Pi Browser build) ----------------
 // App Studio flow: Pi.init -> Pi.authenticate(["username"]) -> exchange the
