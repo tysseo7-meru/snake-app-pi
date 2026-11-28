@@ -317,7 +317,7 @@ function randInArena(margin) {
 let orbs = [];        // {x,y,r,val,color,glow}
 let snakes = [];      // snake objects
 let player = null;
-let running = false, demoMode = true, camShake = 0, feedMsgs = [];
+let running = false, demoMode = true, nameEntered = false, camShake = 0, feedMsgs = [];
 
 function makeOrb(x, y, val, big) {
   return { x, y, r: big ? rand(4.5, 6.5) : rand(2.6, 4.4), val: val || 1,
@@ -946,13 +946,14 @@ function submitScore() {
   const col = scoresCol();
   if (!col || !myId || !fbDb) return;
   if (demoMode) return; // the backdrop demo (named "You") must never be submitted
+  if (!(typeof piUser !== 'undefined' && piUser && piUser.username) && !nameEntered) return; // no name entered -> not recorded on the shared board
   try {
     const mine = player ? loadHighScores().find(e => e.name === player.name) : null;
     let best = mine ? Math.floor(mine.score) : (player ? Math.floor(player.score) : 0);
     let name = String((player && player.name) || '???').slice(0, 24);
     const pend = pendingBest();
     const signedName = (typeof piUser !== 'undefined' && piUser && piUser.username) ? piUser.username : null;
-    if (pend && pend.score > best && (!signedName || pend.name === signedName)) { best = Math.floor(pend.score); name = String(pend.name || name).slice(0, 24); }
+    if (pend && pend.score > best && pend.name === (signedName || name)) { best = Math.floor(pend.score); name = String(pend.name || name).slice(0, 24); }
     if (signedName) name = signedName; // the score row always carries the verified Pi username
     if (best <= 0) return;
     try { localStorage.setItem('snakePendingBest', JSON.stringify({ name, score: best })); } catch (e) {}
@@ -998,7 +999,9 @@ const startScr = document.getElementById('startScr'), overScr = document.getElem
 let startBoostMode = false; // one-game Always Boost, set by the paid button
 const TEST_BOOST = new URLSearchParams(location.search).get('testboost') === '1'; // hidden test switch: ?testboost=1
 function startGame() {
-  const name = document.getElementById('nameIn').value.trim() || T('you');
+  const enteredName = document.getElementById('nameIn').value.trim();
+  nameEntered = !!enteredName;
+  const name = enteredName || T('you');
   try { localStorage.setItem('snakeName', name); } catch (e) {}
   spawnWorld(name);
   if (player) player.alwaysBoost = startBoostMode || TEST_BOOST;
@@ -1031,7 +1034,7 @@ document.querySelectorAll('.langbtn').forEach(b => b.addEventListener('click', (
 }));
 applyLang();
 piBoot();
-document.getElementById('verTag').textContent = 'Snake Park Pi v30';
+document.getElementById('verTag').textContent = 'Snake Park Pi v31';
 
 // ---------------- Pi Network sign-in (Pi Browser build) ----------------
 // App Studio flow: Pi.init -> Pi.authenticate(["username"]) -> exchange the
