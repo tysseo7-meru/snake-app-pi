@@ -128,8 +128,8 @@
   <button id="playBtn">あそぶ</button>
   <button id="boostPlayBtn" style="display:block;margin:10px auto 0;padding:10px 22px;border-radius:999px;border:1px solid #c9a227;background:rgba(201,162,39,.16);color:#ffd75e;font-size:14px;cursor:pointer">常時ブーストであそぶ（0.1 Pi）</button>
   <p id="payMsg" style="font-size:12px;color:#ffb3b3;min-height:16px;margin:6px 0 0"></p>
+  <p style="margin:14px 0 0;text-align:center"><a id="mainnetLink" href="https://snake-app-pi.pages.dev/" style="display:none;padding:10px 22px;border:1px solid #4da3ff;border-radius:999px;background:rgba(77,163,255,.14);color:#bfe0ff;font-size:14px;text-decoration:none">メインネット版で遊ぶ</a></p>
   <p id="howTxt" style="font-size:12px;color:#7e8cbd">PC：マウスで向き、押している間ブースト／ スマホ：指で向き、下のボタンでブースト</p>
-  <p style="margin:12px 0 0"><a id="mainnetLink" href="https://snake-app-pi.pages.dev/" style="display:none;color:#8fd0ff;font-size:14px">メインネット版で遊ぶ</a></p>
 </div>
 
 <div id="overScr" class="screen hidden">
@@ -1043,8 +1043,8 @@ document.querySelectorAll('.langbtn').forEach(b => b.addEventListener('click', (
 }));
 applyLang();
 piBoot();
-document.getElementById('verTag').textContent = 'Snake Park Pi v34';
-if (location.hostname !== 'snake-app-pi.pages.dev') document.getElementById('mainnetLink').style.display = 'inline';
+document.getElementById('verTag').textContent = 'Snake Park Pi v35';
+if (location.hostname !== 'snake-app-pi.pages.dev') document.getElementById('mainnetLink').style.display = 'inline-block';
 
 // ---------------- Pi Network sign-in (Pi Browser build) ----------------
 // App Studio flow: Pi.init -> Pi.authenticate(["username"]) -> exchange the
