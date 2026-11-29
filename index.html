@@ -129,6 +129,7 @@
   <button id="boostPlayBtn" style="display:block;margin:10px auto 0;padding:10px 22px;border-radius:999px;border:1px solid #c9a227;background:rgba(201,162,39,.16);color:#ffd75e;font-size:14px;cursor:pointer">常時ブーストであそぶ（0.1 Pi）</button>
   <p id="payMsg" style="font-size:12px;color:#ffb3b3;min-height:16px;margin:6px 0 0"></p>
   <p id="howTxt" style="font-size:12px;color:#7e8cbd">PC：マウスで向き、押している間ブースト／ スマホ：指で向き、下のボタンでブースト</p>
+  <p style="margin:12px 0 0"><a id="mainnetLink" href="https://snake-app-pi.pages.dev/" style="display:none;color:#8fd0ff;font-size:14px">メインネット版で遊ぶ</a></p>
 </div>
 
 <div id="overScr" class="screen hidden">
@@ -286,7 +287,7 @@ const STR = {
         piStep1: 'Piに接続しています…', piStep2: 'Piでサインインしています…', piStep3: '確認しています…',
         piNg: 'サインインできませんでした。Piブラウザで、アプリのリンクから開いてください。',
         piHint: 'このブラウザではサインインできません。Piブラウザで開いてください。',
-        boostPlay: '常時ブーストであそぶ（0.1 Pi）', testBoost: 'テスト用：常時ブースト（無料）',
+        boostPlay: '常時ブーストであそぶ（0.1 Pi）', testBoost: 'テスト用：常時ブースト（無料）', mainnet: 'メインネット版で遊ぶ',
         payWait: '支払いの手続き中です…', payNg: '支払いが完了しませんでした。' },
   en: { title: 'Snake Park', desc: 'Eat the glowing orbs to grow longer. If your head touches another snake\'s body, you lose. Make others crash into you and eat the orbs they drop. Hold to boost (faster, but you slowly shrink).',
         ph: 'Name (e.g. Alex)', play: 'Play', how: 'PC: steer with the mouse, hold to boost / Phone: drag anywhere to steer (joystick), hold the button to boost. Landscape works too',
@@ -296,7 +297,7 @@ const STR = {
         piStep1: 'Connecting to Pi…', piStep2: 'Signing in with Pi…', piStep3: 'Verifying…',
         piNg: 'Could not sign in. Open this app from its link in the Pi Browser.',
         piHint: 'Sign-in is not available in this browser. Please open this app in the Pi Browser.',
-        boostPlay: 'Play with Always Boost (0.1 Pi)', testBoost: 'Test: Always Boost (free)',
+        boostPlay: 'Play with Always Boost (0.1 Pi)', testBoost: 'Test: Always Boost (free)', mainnet: 'Play the Mainnet version',
         payWait: 'Processing your payment…', payNg: 'The payment did not complete.' }
 };
 if (!STR[LANG]) { LANG = 'en'; try { localStorage.setItem('snakeLang', LANG); } catch (e) {} } // heal a bad stored language value
@@ -308,6 +309,7 @@ function applyLang() {
   const set = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
   set('titleTxt', T('title')); set('descTxt', T('desc')); set('playBtn', T('play')); set('howTxt', T('how'));
   set('boostPlayBtn', T('boostPlay'));
+  set('mainnetLink', T('mainnet'));
   set('lenLabel', T('len')); set('rankLabel', T('rank')); set('boardTitle', T('board'));
   set('boostBtn', T('boost')); set('overTxt', T('over')); set('againBtn', T('again')); set('hsTitle', T('hs'));
   const ni = document.getElementById('nameIn'); if (ni) ni.placeholder = T('ph');
@@ -1041,7 +1043,8 @@ document.querySelectorAll('.langbtn').forEach(b => b.addEventListener('click', (
 }));
 applyLang();
 piBoot();
-document.getElementById('verTag').textContent = 'Snake Park Pi v33';
+document.getElementById('verTag').textContent = 'Snake Park Pi v34';
+if (location.hostname !== 'snake-app-pi.pages.dev') document.getElementById('mainnetLink').style.display = 'inline';
 
 // ---------------- Pi Network sign-in (Pi Browser build) ----------------
 // App Studio flow: Pi.init -> Pi.authenticate(["username"]) -> exchange the
