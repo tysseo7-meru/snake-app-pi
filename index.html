@@ -961,7 +961,8 @@ let myCountry = '';
     .catch(() => fetch('https://ipwho.is/').then(r => r.json()).then(j => { if (j && j.country_code) done(j.country_code); }).catch(() => {}));
 })();
 const CC3 = { JP: 'JPN', US: 'USA', KR: 'KOR', CN: 'CHN', TW: 'TWN', HK: 'HKG', IN: 'IND', ID: 'IDN', VN: 'VNM', PH: 'PHL', TH: 'THA', MY: 'MYS', SG: 'SGP', BD: 'BGD', PK: 'PAK', LK: 'LKA', NP: 'NPL', MM: 'MMR', KH: 'KHM', LA: 'LAO', BN: 'BRN', MN: 'MNG', AU: 'AUS', NZ: 'NZL', GB: 'GBR', IE: 'IRL', FR: 'FRA', DE: 'DEU', IT: 'ITA', ES: 'ESP', PT: 'PRT', NL: 'NLD', BE: 'BEL', LU: 'LUX', CH: 'CHE', AT: 'AUT', SE: 'SWE', NO: 'NOR', DK: 'DNK', FI: 'FIN', IS: 'ISL', PL: 'POL', CZ: 'CZE', SK: 'SVK', HU: 'HUN', RO: 'ROU', BG: 'BGR', GR: 'GRC', HR: 'HRV', SI: 'SVN', RS: 'SRB', BA: 'BIH', ME: 'MNE', MK: 'MKD', AL: 'ALB', EE: 'EST', LV: 'LVA', LT: 'LTU', UA: 'UKR', BY: 'BLR', RU: 'RUS', TR: 'TUR', IL: 'ISR', PS: 'PSE', JO: 'JOR', LB: 'LBN', SY: 'SYR', IQ: 'IRQ', IR: 'IRN', SA: 'SAU', AE: 'ARE', QA: 'QAT', KW: 'KWT', OM: 'OMN', BH: 'BHR', YE: 'YEM', EG: 'EGY', LY: 'LBY', TN: 'TUN', DZ: 'DZA', MA: 'MAR', NG: 'NGA', GH: 'GHA', CI: 'CIV', CM: 'CMR', KE: 'KEN', TZ: 'TZA', UG: 'UGA', ET: 'ETH', ZA: 'ZAF', AO: 'AGO', MZ: 'MOZ', MG: 'MDG', SN: 'SEN', ML: 'MLI', BF: 'BFA', NE: 'NER', TD: 'TCD', SD: 'SDN', SS: 'SSD', ER: 'ERI', SO: 'SOM', ZW: 'ZWE', ZM: 'ZMB', MW: 'MWI', BW: 'BWA', NA: 'NAM', CA: 'CAN', MX: 'MEX', GT: 'GTM', CU: 'CUB', DO: 'DOM', HT: 'HTI', JM: 'JAM', PA: 'PAN', CR: 'CRI', CO: 'COL', VE: 'VEN', EC: 'ECU', PE: 'PER', BO: 'BOL', PY: 'PRY', UY: 'URY', AR: 'ARG', CL: 'CHL', BR: 'BRA', GY: 'GUY', SR: 'SUR', KZ: 'KAZ', UZ: 'UZB', TM: 'TKM', KG: 'KGZ', TJ: 'TJK', AF: 'AFG', AM: 'ARM', AZ: 'AZE', GE: 'GEO', MD: 'MDA', FJ: 'FJI', PG: 'PNG', SB: 'SLB' };
-function countryTag(c) { return c ? ' (' + (CC3[c] || c) + ')' : ''; }
+function flagEmoji(c) { return /^[A-Z]{2}$/.test(c) ? String.fromCodePoint(0x1F1E6 + c.charCodeAt(0) - 65, 0x1F1E6 + c.charCodeAt(1) - 65) : ''; }
+function countryTag(c) { return c ? ' ' + flagEmoji(c) + ' (' + (CC3[c] || c) + ')' : ''; }
 function scoreDocId() { return (typeof piUser !== 'undefined' && piUser && piUser.username) ? 'pi:' + piUser.username : myId; }
 function submitScore() {
   const col = scoresCol();
@@ -1062,7 +1063,7 @@ document.querySelectorAll('.langbtn').forEach(b => b.addEventListener('click', (
 }));
 applyLang();
 piBoot();
-document.getElementById('verTag').textContent = 'Snake Park Pi v40';
+document.getElementById('verTag').textContent = 'Snake Park Pi v41';
 if (location.hostname !== 'snake-app-pi.pages.dev') {
   document.getElementById('boostPlayBtn').style.display = 'none';
   document.getElementById('payMsg').style.display = 'none';
