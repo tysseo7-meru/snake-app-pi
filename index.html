@@ -1256,7 +1256,7 @@ function submitScore() {
 function renderGlobalScores() {
   const col = scoresCol();
   if (!col) return;
-  col.orderBy('score', 'desc').limit(200).get().then(snap => {
+  col.orderBy('score', 'desc').limit(50).get().then(snap => {
     const rows = [];
     snap.forEach(d => { const v = d.data(); if (v && typeof v.score === 'number') rows.push({ id: d.id, name: String(v.name || '???'), score: v.score, country: String(v.country || '') }); });
     const own = rows.find(r => r.id === myId || r.id === scoreDocId());
@@ -1272,7 +1272,7 @@ function renderGlobalScores() {
       else if (!e.country && r.country) e.country = r.country; // the country may sit on a lower per-app row (e.g. the unified one) — carry it onto the displayed row
     });
     const merged = [...byName.values()].sort((a, b) => b.score - a.score);
-    el.innerHTML = merged.slice(0, 100).map((r, i) => `<div class="${(r.id === myId || r.id === scoreDocId()) ? 'me' : ''}">${i + 1}. ${flagTag(r.country)}${esc(r.name)}${codeTag(r.country)}　${Math.floor(r.score)}</div>`).join('');
+    el.innerHTML = merged.slice(0, 50).map((r, i) => `<div class="${(r.id === myId || r.id === scoreDocId()) ? 'me' : ''}">${i + 1}. ${flagTag(r.country)}${esc(r.name)}${codeTag(r.country)}　${Math.floor(r.score)}</div>`).join('');
   }).catch(() => {});
 }
 
@@ -1338,7 +1338,7 @@ document.querySelectorAll('.langbtn').forEach(b => b.addEventListener('click', (
 }));
 applyLang();
 piBoot();
-document.getElementById('verTag').textContent = 'Snake Park Pi v62';
+document.getElementById('verTag').textContent = 'Snake Park Pi v63';
 if (location.hostname !== 'snake-app-pi.pages.dev') {
   document.getElementById('boostPlayBtn').style.display = 'none';
   document.getElementById('payMsg').style.display = 'none';
