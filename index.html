@@ -61,6 +61,7 @@
                    border: none; background: linear-gradient(180deg, #57b6ff, #2b6fe0); color: #fff; cursor: pointer;
                    box-shadow: 0 4px 18px rgba(60,130,255,.5); }
   #overStats { font-size: 16px; color: #ffd76a; }
+  #overTickets { font-size: 16px; color: #ffd76a; }
   #hsBox { background: rgba(10,14,30,.62); border: 1px solid rgba(140,160,255,.25); border-radius: 10px;
            padding: 10px 18px; min-width: 250px; font-size: 14px; line-height: 1.65; text-align: left;
            max-height: 46vh; overflow-y: auto; }
@@ -159,6 +160,7 @@
 <div id="overScr" class="screen hidden">
   <h1 id="overTxt">ゲームオーバー</h1>
   <div id="overStats"></div>
+  <div id="overTickets"></div>
   <div id="hsBox"><h3 id="hsTitle">ハイスコア</h3><div id="hsList"></div></div>
   <button id="againBtn">トップ画面へ</button>
   <div class="langrow"><button class="langbtn" data-lang="ja">日本語</button><button class="langbtn" data-lang="en">English</button></div>
@@ -348,12 +350,13 @@ let skinEquipped = -1, myBestEver = 0, ticketBal = 0;
 const ticketSkins = new Set();
 function skinIsOwned(id) { return id < SKIN_FREE || ticketSkins.has(id); }
 function awardTickets(score) {
+  const el = document.getElementById('overTickets');
+  if (el) el.textContent = '';
   const t = Math.floor(score / SKIN_TICKET_STEP);
   if (t <= 0 || demoMode) return;
   ticketBal += t;
   saveSkins();
-  const el = document.getElementById('overStats');
-  if (el) el.textContent += '　' + T('skGot').replace('{n}', t);
+  if (el) el.textContent = T('skGot').replace('{n}', t);
 }
 function localBest() {
   let b = 0;
@@ -1275,7 +1278,7 @@ document.querySelectorAll('.langbtn').forEach(b => b.addEventListener('click', (
 }));
 applyLang();
 piBoot();
-document.getElementById('verTag').textContent = 'Snake Park Pi v50';
+document.getElementById('verTag').textContent = 'Snake Park Pi v51';
 if (location.hostname !== 'snake-app-pi.pages.dev') {
   document.getElementById('boostPlayBtn').style.display = 'none';
   document.getElementById('payMsg').style.display = 'none';
