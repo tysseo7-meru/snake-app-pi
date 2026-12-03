@@ -289,6 +289,15 @@ function skinSprites(color) {
   skinCache.set(color, s);
   return s;
 }
+const plainCache = new Map();
+// AI snakes wear no pattern: plain beads in their own colour.
+function plainSprites(color) {
+  let s = plainCache.get(color);
+  if (s) return s;
+  s = buildSprites(color, { pat: 'bead', accent: shadeCol(color, 0.55) });
+  plainCache.set(color, s);
+  return s;
+}
 const skinSpriteCache2 = new Map();
 function skinSpritesFor(id) {
   let s = skinSpriteCache2.get(id);
@@ -680,7 +689,7 @@ function feed(msg) {
 // ---------------- rendering ----------------
 function drawSnake(s, camX, camY, zoom) {
   const r = radiusOf(s);
-  const skin = (s.sk != null && s.sk >= 0) ? skinSpritesFor(s.sk) : skinSprites(s.color);
+  const skin = (s.sk != null && s.sk >= 0) ? skinSpritesFor(s.sk) : (s.isPlayer || s.remote) ? skinSprites(s.color) : plainSprites(s.color);
   const sp = skin.list;
   const alpha = s.alive ? 0.97 : 0.25;
   // body: patterned bead segments stamped along the trail, tail first.
@@ -1037,7 +1046,7 @@ function remoteRenderList() {
   const out = [];
   for (const r of remotes.values()) {
     const dx = r.dispX - r.x, dy = r.dispY - r.y;
-    out.push({ name: r.name, color: r.color, isPlayer: false, alive: r.alive,
+    out.push({ name: r.name, color: r.color, sk: r.sk, remote: true, isPlayer: false, alive: r.alive,
                x: r.dispX, y: r.dispY, ang: r.ang, score: r.score,
                pts: r.pts.map(p => ({ x: p.x + dx, y: p.y + dy })) });
   }
@@ -1266,7 +1275,7 @@ document.querySelectorAll('.langbtn').forEach(b => b.addEventListener('click', (
 }));
 applyLang();
 piBoot();
-document.getElementById('verTag').textContent = 'Snake Park Pi v49';
+document.getElementById('verTag').textContent = 'Snake Park Pi v50';
 if (location.hostname !== 'snake-app-pi.pages.dev') {
   document.getElementById('boostPlayBtn').style.display = 'none';
   document.getElementById('payMsg').style.display = 'none';
