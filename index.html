@@ -243,7 +243,7 @@ function buildSprites(color, spec) {
   const A = spec.accent || '#222222';
   let list, dir = false;
   switch (spec.pat) {
-    case 'bands':
+    case 'bands': case 'twotone':
       list = [beadCanvas(color, 1), beadCanvas(A, 1)];
       break;
     case 'spots': {
@@ -315,7 +315,7 @@ function skinSpritesFor(id) {
 // IDs 0-11 are the free patterns. ID 12 is a designed pattern (black with a
 // gold stripe). IDs 13-999 are generated deterministically from the ID, so
 // every client renders the same catalog from the ID alone.
-const SKIN_TOTAL = 1012, SKIN_FREE = 12, SKIN_REWARD_ID = 12;
+const SKIN_TOTAL = 1021, SKIN_FREE = 12, SKIN_REWARD_ID = 12;
 const SKIN_PATS = ['bead', 'bands', 'spots', 'camo', 'scales', 'stripe', 'tiger', 'rainbow'];
 function skinRng(seed) { let a = seed >>> 0; return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 function hslHex(h, s, l) { s /= 100; l /= 100; const a = s * Math.min(l, 1 - l); const f = n => { const k = (n + h / 30) % 12; return l - a * Math.max(-1, Math.min(k - 3, Math.min(9 - k, 1))); }; const to = x => Math.round(255 * x).toString(16).padStart(2, '0'); return '#' + to(f(0)) + to(f(8)) + to(f(4)); }
@@ -325,11 +325,13 @@ function skinSpec(id) {
   if (spec) return spec;
   if (id < SKIN_FREE) { const color = COLORS[id]; spec = Object.assign({ color }, SKIN_OF[color] || { pat: 'bead' }); }
   else if (id === SKIN_REWARD_ID) spec = { color: '#33333d', pat: 'stripe', accent: '#ffd94d' }; // black body, gold stripe
-  else if (id >= 1000) { // hand-added sets: black x patterns, dark brown x patterns
+  else if (id >= 1000) { // hand-added sets: black x patterns, dark brown x patterns, two-tone sets
     const pats = ['bands', 'stripe', 'tiger', 'scales', 'spots', 'camo'];
     const k = id - 1000;
-    spec = k < 6 ? { color: '#23232b', pat: pats[k], accent: '#9aa3b2' }
-                 : { color: '#6b3a1f', pat: pats[k - 6], accent: '#d9a05a' };
+    if (k < 6) spec = { color: '#23232b', pat: pats[k], accent: '#9aa3b2' };
+    else if (k < 12) spec = { color: '#6b3a1f', pat: pats[k - 6], accent: '#d9a05a' };
+    else { const h = [0, 30, 55, 85, 130, 178, 222, 272, 318][k - 12];
+           spec = { color: hslHex(h, 75, 53), pat: 'twotone', accent: hslHex(h, 80, 18) }; } // each colour with its own blackish shade
   }
   else {
     const r = skinRng((id + 1) * 2654435761 >>> 0);
@@ -398,7 +400,7 @@ function loadSkinRemote() {
 // Pattern names come from the design itself: body colour + pattern kind.
 function hexHsl(hex) { const n = parseInt(hex.slice(1), 16); const r = (n >> 16 & 255) / 255, g = (n >> 8 & 255) / 255, b = (n & 255) / 255; const mx = Math.max(r, g, b), mn = Math.min(r, g, b); const l = (mx + mn) / 2; if (mx === mn) return { h: 0, s: 0, l: l * 100 }; const d = mx - mn; const s = (l > 0.5 ? d / (2 - mx - mn) : d / (mx + mn)) * 100; let h = mx === r ? (g - b) / d + (g < b ? 6 : 0) : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; return { h: h * 60, s, l: l * 100 }; }
 const SKIN_COLOR_NAMES = { ja: [[15, 'あか'], [44, 'オレンジ'], [70, 'きいろ'], [100, 'きみどり'], [160, 'みどり'], [195, 'みずいろ'], [255, 'あお'], [290, 'むらさき'], [345, 'ピンク'], [361, 'あか']], en: [[15, 'Red'], [44, 'Orange'], [70, 'Yellow'], [100, 'Lime'], [160, 'Green'], [195, 'Sky'], [255, 'Blue'], [290, 'Purple'], [345, 'Pink'], [361, 'Red']] };
-const SKIN_PAT_NAMES = { ja: { bead: '無地', bands: 'リング', stripe: 'ライン', tiger: 'トラ', scales: 'ウロコ', spots: '水玉', camo: '迷彩', rainbow: '虹' }, en: { bead: 'Plain', bands: 'Rings', stripe: 'Stripe', tiger: 'Tiger', scales: 'Scales', spots: 'Dots', camo: 'Camo', rainbow: 'Rainbow' } };
+const SKIN_PAT_NAMES = { ja: { bead: '無地', bands: 'リング', twotone: 'ツートン', stripe: 'ライン', tiger: 'トラ', scales: 'ウロコ', spots: '水玉', camo: '迷彩', rainbow: '虹' }, en: { bead: 'Plain', bands: 'Rings', twotone: 'Two-tone', stripe: 'Stripe', tiger: 'Tiger', scales: 'Scales', spots: 'Dots', camo: 'Camo', rainbow: 'Rainbow' } };
 function skinName(id) {
   const spec = skinSpec(id);
   if (spec.pat === 'rainbow') return LANG === 'ja' ? '虹色' : 'Rainbow';
@@ -1296,7 +1298,7 @@ document.querySelectorAll('.langbtn').forEach(b => b.addEventListener('click', (
 }));
 applyLang();
 piBoot();
-document.getElementById('verTag').textContent = 'Snake Park Pi v55';
+document.getElementById('verTag').textContent = 'Snake Park Pi v56';
 if (location.hostname !== 'snake-app-pi.pages.dev') {
   document.getElementById('boostPlayBtn').style.display = 'none';
   document.getElementById('payMsg').style.display = 'none';
