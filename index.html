@@ -62,6 +62,12 @@
            max-height: 46vh; overflow-y: auto; }
   #hsBox h3 { font-size: 12px; color: #9fb4ff; letter-spacing: .08em; margin-bottom: 2px; text-align: center; }
   #hsList .me { color: #ffd76a; font-weight: 700; }
+  .skintab { padding: 7px 14px; margin: 0 3px; border-radius: 999px; border: 1px solid rgba(140,160,255,.45); background: rgba(40,60,140,.35); color: #dfe8ff; font-size: 13px; cursor: pointer; }
+  .skincell { background: rgba(16,22,44,.85); border: 1px solid rgba(140,160,255,.25); border-radius: 10px; padding: 6px 4px 7px; text-align: center; }
+  .skincell .no { font-size: 11px; color: #9fb4ff; margin-top: 2px; }
+  .skincell button { margin-top: 4px; padding: 4px 10px; border-radius: 999px; border: 1px solid rgba(140,160,255,.5); background: rgba(60,90,180,.4); color: #fff; font-size: 11px; cursor: pointer; }
+  .skincell button.buy { border-color: #c9a227; background: rgba(201,162,39,.2); color: #ffd75e; }
+  .skincell .lock { font-size: 10px; color: #8fa0cc; margin-top: 4px; line-height: 1.5; }
   .langrow { display: flex; gap: 8px; }
   .langbtn { font-size: 13px !important; padding: 6px 18px !important; background: #1a2447 !important;
              box-shadow: none !important; border: 1px solid #54679f !important; }
@@ -128,9 +134,22 @@
   <button id="playBtn">あそぶ</button>
   <button id="boostPlayBtn" style="display:block;margin:10px auto 0;padding:10px 22px;border-radius:999px;border:1px solid #c9a227;background:rgba(201,162,39,.16);color:#ffd75e;font-size:14px;cursor:pointer">常時ブーストであそぶ（0.1 Pi）</button>
   <p id="payMsg" style="font-size:12px;color:#ffb3b3;min-height:16px;margin:6px 0 0"></p>
+  <button id="skinBtn" style="display:block;margin:10px auto 0;padding:9px 20px;border-radius:999px;border:1px solid rgba(140,160,255,.45);background:rgba(40,60,140,.35);color:#dfe8ff;font-size:14px;cursor:pointer">模様をえらぶ</button>
   <p style="margin:14px 0 0;text-align:center"><a id="mainnetLink" href="https://snake-app-pi.pages.dev/" style="display:none;padding:10px 22px;border:1px solid #4da3ff;border-radius:999px;background:rgba(77,163,255,.14);color:#bfe0ff;font-size:14px;text-decoration:none">メインネット版で遊ぶ</a></p>
   <p id="howTxt" style="font-size:12px;color:#7e8cbd">PC：マウスで向き、押している間ブースト／ スマホ：指で向き、下のボタンでブースト</p>
   <p style="margin:10px 0 0;text-align:center;font-size:12px"><a id="privLink" href="privacy.html" target="_blank" rel="noopener" style="color:#7e8cbd">プライバシーポリシー</a>　<a id="tosLink" href="terms.html" target="_blank" rel="noopener" style="color:#7e8cbd">利用規約</a></p>
+</div>
+
+<div id="skinScr" class="hidden" style="position:fixed;inset:0;z-index:40;background:rgba(6,9,20,.94);overflow-y:auto;padding:18px 12px 40px">
+  <h2 id="skinTitle" style="text-align:center;color:#aee2ff;font-size:20px;margin:6px 0 2px">ヘビの模様</h2>
+  <p id="skinInfo" style="text-align:center;color:#9fb4ff;font-size:12px;margin:0 0 10px"></p>
+  <div style="text-align:center;margin-bottom:10px">
+    <button id="skinTabOwned" class="skintab">持っている</button>
+    <button id="skinTabAll" class="skintab">すべて</button>
+    <button id="skinClose" class="skintab">閉じる</button>
+  </div>
+  <div id="skinGrid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px;max-width:640px;margin:0 auto"></div>
+  <div style="text-align:center;margin-top:12px"><button id="skinMore" class="skintab">もっと見る</button></div>
 </div>
 
 <div id="overScr" class="screen hidden">
@@ -213,10 +232,7 @@ function beadCanvas(color, dark, decorate) {
   g.beginPath(); g.arc(48, 48, 46, 0, 6.29); g.strokeStyle = 'rgba(0,0,0,0.26)'; g.lineWidth = 2.5; g.stroke();
   return c;
 }
-function skinSprites(color) {
-  let s = skinCache.get(color);
-  if (s) return s;
-  const spec = SKIN_OF[color] || { pat: 'bead' };
+function buildSprites(color, spec) {
   const A = spec.accent || '#222222';
   let list, dir = false;
   switch (spec.pat) {
@@ -260,10 +276,111 @@ function skinSprites(color) {
     default:
       list = [beadCanvas(color, 1), beadCanvas(color, 0.88)];
   }
-  s = { list, dir };
+  return { list, dir };
+}
+function skinSprites(color) {
+  let s = skinCache.get(color);
+  if (s) return s;
+  s = buildSprites(color, SKIN_OF[color] || { pat: 'bead' });
   skinCache.set(color, s);
   return s;
 }
+const skinSpriteCache2 = new Map();
+function skinSpritesFor(id) {
+  let s = skinSpriteCache2.get(id);
+  if (s) return s;
+  const spec = skinSpec(id);
+  s = buildSprites(spec.color, spec);
+  skinSpriteCache2.set(id, s);
+  return s;
+}
+
+// ---------------- snake pattern catalog: 1,000 designs ----------------
+// IDs 0-11 are the free patterns. ID 12 is the high-score reward pattern.
+// IDs 13-999 are generated deterministically from the ID (reserved for the
+// future shop), so every client renders the same catalog from the ID alone.
+const SKIN_TOTAL = 1000, SKIN_FREE = 12, SKIN_REWARD_ID = 12;
+const SKIN_SCORE_NEED = 100000; // PROVISIONAL: best score that earns the reward pattern (Akira to decide)
+const SKIN_PATS = ['bead', 'bands', 'spots', 'camo', 'scales', 'stripe', 'tiger', 'rainbow'];
+function skinRng(seed) { let a = seed >>> 0; return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+function hslHex(h, s, l) { s /= 100; l /= 100; const a = s * Math.min(l, 1 - l); const f = n => { const k = (n + h / 30) % 12; return l - a * Math.max(-1, Math.min(k - 3, Math.min(9 - k, 1))); }; const to = x => Math.round(255 * x).toString(16).padStart(2, '0'); return '#' + to(f(0)) + to(f(8)) + to(f(4)); }
+const skinSpecCache = new Map();
+function skinSpec(id) {
+  let spec = skinSpecCache.get(id);
+  if (spec) return spec;
+  if (id < SKIN_FREE) { const color = COLORS[id]; spec = Object.assign({ color }, SKIN_OF[color] || { pat: 'bead' }); }
+  else if (id === SKIN_REWARD_ID) spec = { color: '#33333d', pat: 'stripe', accent: '#ffd94d' }; // black body, gold stripe
+  else {
+    const r = skinRng((id + 1) * 2654435761 >>> 0);
+    const hue = Math.floor((id * 137.508 + r() * 24) % 360);
+    const color = hslHex(hue, 62 + Math.floor(r() * 34), 54 + Math.floor(r() * 16));
+    const pat = SKIN_PATS[Math.floor(r() * SKIN_PATS.length)];
+    spec = { color, pat };
+    if (pat !== 'rainbow') {
+      const mode = Math.floor(r() * 4);
+      spec.accent = mode === 0 ? hslHex(hue, 85, 18 + Math.floor(r() * 10))
+        : mode === 1 ? hslHex((hue + 180) % 360, 75 + Math.floor(r() * 25), 55 + Math.floor(r() * 18))
+        : mode === 2 ? '#f4f7ff'
+        : hslHex((hue + 40) % 360, 82, 62);
+    }
+  }
+  skinSpecCache.set(id, spec);
+  return spec;
+}
+// Ownership: free patterns are always owned; the reward pattern is owned
+// while the player's best score (kept in the score records) meets the mark.
+let skinEquipped = -1, myBestEver = 0;
+function skinIsOwned(id) { return id < SKIN_FREE || (id === SKIN_REWARD_ID && myBestEver >= SKIN_SCORE_NEED); }
+function localBest() {
+  let b = 0;
+  try { for (const e of JSON.parse(localStorage.getItem('snakeHighScores') || '[]')) if (e && e.score > b) b = e.score; } catch (e) {}
+  const p = pendingBest(); if (p && p.score > b) b = p.score;
+  return Math.floor(b);
+}
+function saveEquip() { try { localStorage.setItem('snakeSkinsV1', JSON.stringify({ eq: skinEquipped })); } catch (e) {} }
+function loadSkinsLocal() {
+  try { const d = JSON.parse(localStorage.getItem('snakeSkinsV1') || 'null'); if (d && typeof d.eq === 'number') skinEquipped = d.eq; } catch (e) {}
+  myBestEver = Math.max(myBestEver, localBest());
+}
+function loadSkinRemote() { // best score from the server score record (one read)
+  if (!fbDb) return;
+  try { fbDb.collection('snakeScores').doc(scoreDocId()).get().then(snap => { if (snap.exists && snap.data() && snap.data().score > myBestEver) myBestEver = Math.floor(snap.data().score); }).catch(() => {}); } catch (e) {}
+}
+// ---------------- pattern picker (dress-up page) ----------------
+let skinTab = 'owned', skinShown = 60;
+function updateSkinBtn() { const b = document.getElementById('skinBtn'); if (b) b.textContent = T('skBtn') + (skinEquipped >= 0 ? '：No.' + (skinEquipped + 1) : ''); }
+function openSkins() { loadSkinsLocal(); skinTab = 'owned'; skinShown = 60; renderSkins(); document.getElementById('skinScr').classList.remove('hidden'); }
+function closeSkins() { document.getElementById('skinScr').classList.add('hidden'); }
+function skinPreview(cv, id) {
+  const g = cv.getContext('2d');
+  const list = id < 0 ? [skinSprites(COLORS[10]).list[0], skinSprites(COLORS[3]).list[0], skinSprites(COLORS[5]).list[0]] : skinSpritesFor(id).list;
+  for (let k = 0; k < 3; k++) g.drawImage(list[k % list.length], 4 + k * 27, 2, 28, 28);
+}
+function renderSkins() {
+  document.getElementById('skinInfo').textContent = T('skInfo').replace('{best}', myBestEver.toLocaleString()).replace('{unlocked}', skinIsOwned(SKIN_REWARD_ID) ? 1 : 0);
+  document.getElementById('skinTabOwned').style.opacity = skinTab === 'owned' ? 1 : 0.55;
+  document.getElementById('skinTabAll').style.opacity = skinTab === 'all' ? 1 : 0.55;
+  const grid = document.getElementById('skinGrid'); grid.innerHTML = '';
+  let ids = [];
+  if (skinTab === 'owned') { ids.push(-1); for (let i = 0; i < SKIN_TOTAL; i++) if (skinIsOwned(i)) ids.push(i); }
+  else for (let i = 0; i < SKIN_TOTAL; i++) ids.push(i);
+  for (const id of ids.slice(0, skinShown)) {
+    const cell = document.createElement('div'); cell.className = 'skincell';
+    const cv = document.createElement('canvas'); cv.width = 88; cv.height = 32; skinPreview(cv, id); cell.appendChild(cv);
+    const no = document.createElement('div'); no.className = 'no'; no.textContent = id < 0 ? T('skRandom') : 'No.' + (id + 1); cell.appendChild(no);
+    if (id === skinEquipped || (id < 0 && skinEquipped < 0)) { const d = document.createElement('div'); d.className = 'lock'; d.textContent = '● ' + T('skEquipped'); cell.appendChild(d); }
+    else if (id < 0 || skinIsOwned(id)) { const b = document.createElement('button'); b.textContent = T('skEquip'); b.addEventListener('click', () => { skinEquipped = id; saveEquip(); updateSkinBtn(); renderSkins(); }); cell.appendChild(b); }
+    else { const d = document.createElement('div'); d.className = 'lock'; d.textContent = id === SKIN_REWARD_ID ? T('skNeed').replace('{n}', SKIN_SCORE_NEED.toLocaleString()) : T('skSoon'); cell.appendChild(d); }
+    grid.appendChild(cell);
+  }
+  document.getElementById('skinMore').style.display = ids.length > skinShown ? '' : 'none';
+}
+document.getElementById('skinBtn').addEventListener('click', openSkins);
+document.getElementById('skinClose').addEventListener('click', closeSkins);
+document.getElementById('skinTabOwned').addEventListener('click', () => { skinTab = 'owned'; skinShown = 60; renderSkins(); });
+document.getElementById('skinTabAll').addEventListener('click', () => { skinTab = 'all'; skinShown = 60; renderSkins(); });
+document.getElementById('skinMore').addEventListener('click', () => { skinShown += 60; renderSkins(); });
+loadSkinsLocal();
 // faint hexagon tile for the lake surface (seamless: 192x168 = 4x48 x 4x42 grid)
 let _hexTile = null;
 function hexTile() {
@@ -282,7 +399,7 @@ try { LANG = localStorage.getItem('snakeLang') || 'en'; } catch (e) {}
 const STR = {
   ja: { title: 'Snake Park', desc: '光る粒を食べて長くなろう。他の蛇の体に頭が当たると負け。逆に、自分の体に当てさせれば相手が粒になって食べられる。押している間はブースト（速くなる代わりに少しずつ短くなる）。',
         ph: '名前（例：アキラ）', play: 'あそぶ', how: 'PC：マウスで向き、押している間ブースト／ スマホ：触れた所からドラッグで向き（スティック操作）、右下ボタン長押しでブースト。横画面でも遊べます',
-        len: '長さ', rank: '順位', board: 'ランキング', boost: 'ブースト', over: 'ゲームオーバー', again: 'トップ画面へ', priv: 'プライバシーポリシー', tos: '利用規約',
+        len: '長さ', rank: '順位', board: 'ランキング', boost: 'ブースト', over: 'ゲームオーバー', again: 'トップ画面へ', priv: 'プライバシーポリシー', tos: '利用規約', skBtn: '模様をえらぶ', skTitle: 'ヘビの模様', skTabOwned: '持っている', skTabAll: 'すべて', skClose: '閉じる', skMore: 'もっと見る', skEquip: 'つける', skEquipped: '使用中', skSoon: '準備中', skRandom: 'ランダム', skNeed: 'ベスト{n}で解放', skInfo: 'ベストスコア {best}／スコア解放 {unlocked}種',
         finalLen: '最終の長さ： ', you: 'あなた', youDown: 'あなたは倒れた…', down: ' が倒れた', by: '（', byEnd: '）',
         bgmOn: 'BGM：オン', bgmOff: 'BGM：オフ', online: 'オンライン', hs: 'ハイスコア', hsAll: 'みんなのハイスコア',
         piStep1: 'Piに接続しています…', piStep2: 'Piでサインインしています…', piStep3: '確認しています…',
@@ -292,7 +409,7 @@ const STR = {
         payWait: '支払いの手続き中です…', payNg: '支払いが完了しませんでした。' },
   en: { title: 'Snake Park', desc: 'Eat the glowing orbs to grow longer. If your head touches another snake\'s body, you lose. Make others crash into you and eat the orbs they drop. Hold to boost (faster, but you slowly shrink).',
         ph: 'Name (e.g. Alex)', play: 'Play', how: 'PC: steer with the mouse, hold to boost / Phone: drag anywhere to steer (joystick), hold the button to boost. Landscape works too',
-        len: 'Length', rank: 'Rank', board: 'Ranking', boost: 'BOOST', over: 'Game Over', again: 'Back to top', priv: 'Privacy Policy', tos: 'Terms of Service',
+        len: 'Length', rank: 'Rank', board: 'Ranking', boost: 'BOOST', over: 'Game Over', again: 'Back to top', priv: 'Privacy Policy', tos: 'Terms of Service', skBtn: 'Choose pattern', skTitle: 'Snake patterns', skTabOwned: 'Owned', skTabAll: 'All', skClose: 'Close', skMore: 'Show more', skEquip: 'Use', skEquipped: 'In use', skSoon: 'Coming soon', skRandom: 'Random', skNeed: 'Best {n} to unlock', skInfo: 'Best score {best} / score-unlocked: {unlocked}',
         finalLen: 'Final length: ', you: 'You', youDown: 'You went down…', down: ' went down', by: ' (by ', byEnd: ')',
         bgmOn: 'BGM: On', bgmOff: 'BGM: Off', online: 'Online', hs: 'High Scores', hsAll: "Everyone's High Scores",
         piStep1: 'Connecting to Pi…', piStep2: 'Signing in with Pi…', piStep3: 'Verifying…',
@@ -314,6 +431,7 @@ function applyLang() {
   set('lenLabel', T('len')); set('rankLabel', T('rank')); set('boardTitle', T('board'));
   set('boostBtn', T('boost')); set('overTxt', T('over')); set('againBtn', T('again')); set('hsTitle', T('hs'));
   set('privLink', T('priv')); set('tosLink', T('tos'));
+  set('skinTitle', T('skTitle')); set('skinTabOwned', T('skTabOwned')); set('skinTabAll', T('skTabAll')); set('skinClose', T('skClose')); set('skinMore', T('skMore')); updateSkinBtn();
   const ni = document.getElementById('nameIn'); if (ni) ni.placeholder = T('ph');
   document.querySelectorAll('.langbtn').forEach(b => b.classList.toggle('sel', b.dataset.lang === LANG));
   refreshBgmBtns();
@@ -338,7 +456,7 @@ function seedOrbs() { orbs = []; for (let i = 0; i < ORB_COUNT; i++) { const p =
 
 function makeSnake(name, color, isPlayer, sx, sy) {
   const a = rand(0, Math.PI * 2);
-  const s = { name, color, isPlayer: !!isPlayer, alive: true,
+  const s = { name, color, sk: null, isPlayer: !!isPlayer, alive: true,
               x: sx, y: sy, ang: a, targetAng: a,
               score: isPlayer ? 12 : 14 + Math.random() * 50, pts: [], boost: false, alwaysBoost: false, aiT: 0, aiMode: 'eat', aiTx: 0, aiTy: 0 };
   for (let i = 0; i < 12; i++) s.pts.push({ x: sx - Math.cos(a) * i * SEG, y: sy - Math.sin(a) * i * SEG });
@@ -350,7 +468,8 @@ function trailLen(s) { return 40 + s.score * 7; }
 function spawnWorld(playerName) {
   seedOrbs(); snakes = [];
   const pp = randInArena(500);
-  player = makeSnake(playerName || 'あなた', COLORS[(Math.random() * COLORS.length) | 0], true, pp.x, pp.y);
+  if (skinEquipped >= 0 && skinIsOwned(skinEquipped)) { const spec = skinSpec(skinEquipped); player = makeSnake(playerName || 'あなた', spec.color, true, pp.x, pp.y); player.sk = skinEquipped; }
+  else player = makeSnake(playerName || 'あなた', COLORS[(Math.random() * COLORS.length) | 0], true, pp.x, pp.y);
   snakes.push(player);
   for (let i = 0; i < BOT_COUNT; i++) {
     const p = randInArena(300);
@@ -503,7 +622,7 @@ function feed(msg) {
 // ---------------- rendering ----------------
 function drawSnake(s, camX, camY, zoom) {
   const r = radiusOf(s);
-  const skin = skinSprites(s.color);
+  const skin = (s.sk != null && s.sk >= 0) ? skinSpritesFor(s.sk) : skinSprites(s.color);
   const sp = skin.list;
   const alpha = s.alive ? 0.97 : 0.25;
   // body: patterned bead segments stamped along the trail, tail first.
@@ -789,6 +908,7 @@ function startSync() {
       presenceRef = rtDb.ref('snakePlayers');
       myRef = presenceRef.child(myId);
       onlineReady = true;
+      loadSkinRemote();
       const onRemote = snap => {
         const id = snap.key;
         if (!id || id === myId) return;
@@ -798,7 +918,7 @@ function startSync() {
         let r = remotes.get(id);
         if (!r) { r = { dispX: d.x, dispY: d.y, droppedOrbs: false }; remotes.set(id, r); }
         const wasAlive = r.alive;
-        Object.assign(r, { name: d.name, color: d.color, score: d.score || 0, alive: !!d.alive,
+        Object.assign(r, { name: d.name, color: d.color, sk: (typeof d.sk === 'number' && d.sk >= 0) ? d.sk : null, score: d.score || 0, alive: !!d.alive,
                            x: d.x, y: d.y, ang: d.ang || 0, seenAt: now,
                            pts: decodePts(d.pts) });
         if (wasAlive && !r.alive && !r.droppedOrbs) { // they died on their screen: drop their orbs here too
@@ -834,7 +954,7 @@ function publishNow() {
   if (!onlineReady || !myRef || !player || !running) return;
   try {
     myRef.set({
-      name: player.name, color: player.color,
+      name: player.name, color: player.color, sk: (player.sk == null ? -1 : player.sk),
       x: Math.round(player.x), y: Math.round(player.y), ang: Math.round(player.ang * 100) / 100,
       score: Math.floor(player.score), alive: player.alive,
       pts: encodePts(player.pts), t: Date.now()
@@ -1087,7 +1207,7 @@ document.querySelectorAll('.langbtn').forEach(b => b.addEventListener('click', (
 }));
 applyLang();
 piBoot();
-document.getElementById('verTag').textContent = 'Snake Park Pi v46';
+document.getElementById('verTag').textContent = 'Snake Park Pi v47';
 if (location.hostname !== 'snake-app-pi.pages.dev') {
   document.getElementById('boostPlayBtn').style.display = 'none';
   document.getElementById('payMsg').style.display = 'none';
@@ -1174,6 +1294,7 @@ async function piBoot() {
     if (ni && piUser.username) { ni.value = piUser.username; ni.readOnly = true; }
     if (gate) gate.classList.add('hidden');
     startSync();
+    loadSkinRemote();
     setTimeout(() => { try { submitScore(); } catch (e) {} }, 1500); // retry a best score that failed to send last time
   } catch (e) { clearTimeout(watchdog); fail(); }
 }
