@@ -315,7 +315,7 @@ function skinSpritesFor(id) {
 // IDs 0-11 are the free patterns. ID 12 is a designed pattern (black with a
 // gold stripe). IDs 13-999 are generated deterministically from the ID, so
 // every client renders the same catalog from the ID alone.
-const SKIN_TOTAL = 1114, SKIN_FREE = 12, SKIN_REWARD_ID = 12;
+const SKIN_TOTAL = 1546, SKIN_FREE = 12, SKIN_REWARD_ID = 12;
 const SKIN_PATS = ['bead', 'bands', 'spots', 'camo', 'scales', 'stripe', 'tiger', 'rainbow'];
 function skinRng(seed) { let a = seed >>> 0; return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 function hslHex(h, s, l) { s /= 100; l /= 100; const a = s * Math.min(l, 1 - l); const f = n => { const k = (n + h / 30) % 12; return l - a * Math.max(-1, Math.min(k - 3, Math.min(9 - k, 1))); }; const to = x => Math.round(255 * x).toString(16).padStart(2, '0'); return '#' + to(f(0)) + to(f(8)) + to(f(4)); }
@@ -337,7 +337,7 @@ function skinSpec(id) {
            spec = { color: hslHex(h, 75, 53), pat: tpats[m % 4], accent: hslHex(h, 80, 14) }; } // patterns drawn in the blackish shade
     else if (k < 66) { const h = [0, 30, 55, 85, 130, 178, 222, 272, 318][k - 57];
            spec = { color: hslHex(h, 75, 53), pat: 'stripeT', accent: hslHex(h, 80, 14) }; } // stripe in the blackish shade
-    else { // colour-version sets: gold, silver, gray, white — 6 patterns + 6 two-tones each
+    else if (k < 114) { // colour-version sets: gold, silver, gray, white — 6 patterns + 6 two-tones each
       const sets = [
         { tone: 'gold',   base: '#d4af37', acc: '#7a5c14', tbase: hslHex(43, 75, 53), tacc: hslHex(43, 80, 14) },
         { tone: 'silver', base: '#c3c9d1', acc: '#6e757f', tbase: '#ccd1d8', tacc: '#565d66' },
@@ -348,6 +348,18 @@ function skinSpec(id) {
       if (j < 6) spec = { color: set.base, pat: pats[j], accent: set.acc, tone: set.tone };
       else { const tp = ['twotone', 'tigerT', 'spotsT', 'camoT', 'scalesT', 'stripeT'][j - 6];
              spec = { color: set.tbase, pat: tp, accent: set.tacc, tone: set.tone }; }
+    }
+    else { // cross sets: gold/silver/gray/white x the 9 hues, and the 9 hues x gold/silver/gray/white
+      const hues = [0, 30, 55, 85, 130, 178, 222, 272, 318];
+      const tones = [
+        { tone: 'gold', base: '#d4af37' }, { tone: 'silver', base: '#c3c9d1' },
+        { tone: 'gray', base: '#8a8f98' }, { tone: 'white', base: '#f2f3f5' }
+      ];
+      const cpats = ['twotone', 'tigerT', 'spotsT', 'camoT', 'scalesT', 'stripeT'];
+      if (k < 330) { const m = k - 114, t = tones[Math.floor(m / 54)], h = hues[Math.floor((m % 54) / 6)];
+        spec = { color: t.base, pat: cpats[m % 6], accent: hslHex(h, 75, 53), tone: t.tone, cross: true }; }
+      else { const m = k - 330, h = hues[Math.floor(m / 24)], t = tones[Math.floor((m % 24) / 6)];
+        spec = { color: hslHex(h, 75, 53), pat: cpats[m % 6], accent: t.base, ptone: t.tone, cross: true }; }
     }
   }
   else {
@@ -418,19 +430,24 @@ function loadSkinRemote() {
 function hexHsl(hex) { const n = parseInt(hex.slice(1), 16); const r = (n >> 16 & 255) / 255, g = (n >> 8 & 255) / 255, b = (n & 255) / 255; const mx = Math.max(r, g, b), mn = Math.min(r, g, b); const l = (mx + mn) / 2; if (mx === mn) return { h: 0, s: 0, l: l * 100 }; const d = mx - mn; const s = (l > 0.5 ? d / (2 - mx - mn) : d / (mx + mn)) * 100; let h = mx === r ? (g - b) / d + (g < b ? 6 : 0) : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; return { h: h * 60, s, l: l * 100 }; }
 const SKIN_COLOR_NAMES = { ja: [[15, 'あか'], [44, 'オレンジ'], [70, 'きいろ'], [100, 'きみどり'], [160, 'みどり'], [195, 'みずいろ'], [255, 'あお'], [290, 'むらさき'], [345, 'ピンク'], [361, 'あか']], en: [[15, 'Red'], [44, 'Orange'], [70, 'Yellow'], [100, 'Lime'], [160, 'Green'], [195, 'Sky'], [255, 'Blue'], [290, 'Purple'], [345, 'Pink'], [361, 'Red']] };
 const SKIN_PAT_NAMES = { ja: { bead: '無地', bands: 'リング', twotone: 'ツートン', stripe: 'ライン', tiger: 'トラ', scales: 'ウロコ', spots: '水玉', camo: '迷彩', tigerT: 'トラツートン', scalesT: 'ウロコツートン', spotsT: '水玉ツートン', camoT: '迷彩ツートン', stripeT: 'ラインツートン', rainbow: '虹' }, en: { bead: 'Plain', bands: 'Rings', twotone: 'Two-tone', stripe: 'Stripe', tiger: 'Tiger', scales: 'Scales', spots: 'Dots', camo: 'Camo', tigerT: 'Tiger Two-tone', scalesT: 'Scales Two-tone', spotsT: 'Dots Two-tone', camoT: 'Camo Two-tone', stripeT: 'Stripe Two-tone', rainbow: 'Rainbow' } };
+function colNames(color, tone) {
+  if (tone) return { gold: ['きんいろ', 'Gold'], silver: ['ぎんいろ', 'Silver'], gray: ['グレー', 'Gray'], white: ['しろ', 'White'] }[tone];
+  const c = hexHsl(color);
+  if (c.s <= 30 && c.l <= 25) return ['くろ', 'Black'];
+  if (c.h <= 40 && c.l <= 32 && c.s > 30) return ['こげ茶', 'Dark Brown'];
+  if (c.s <= 25 && c.l >= 82) return ['しろ', 'White'];
+  if (c.s <= 25) return ['グレー', 'Gray'];
+  const pick = (arr) => { let v = arr[arr.length - 1][1]; for (const [lim, nm] of arr) if (c.h < lim) { v = nm; break; } return v; };
+  return [pick(SKIN_COLOR_NAMES.ja), pick(SKIN_COLOR_NAMES.en)];
+}
 function skinName(id) {
   const spec = skinSpec(id);
   if (spec.pat === 'rainbow') return LANG === 'ja' ? '虹色' : 'Rainbow';
   const pat = SKIN_PAT_NAMES[LANG][spec.pat] || spec.pat;
-  if (spec.tone) { const tn = { gold: ['きんいろ', 'Gold'], silver: ['ぎんいろ', 'Silver'], gray: ['グレー', 'Gray'], white: ['しろ', 'White'] }[spec.tone]; return LANG === 'ja' ? tn[0] + pat : tn[1] + ' ' + pat; }
-  const c = hexHsl(spec.color);
-  let col;
-  if (c.s <= 30 && c.l <= 25) col = LANG === 'ja' ? 'くろ' : 'Black';
-  else if (c.h <= 40 && c.l <= 32 && c.s > 30) col = LANG === 'ja' ? 'こげ茶' : 'Dark Brown';
-  else if (c.s <= 25 && c.l >= 82) col = LANG === 'ja' ? 'しろ' : 'White';
-  else if (c.s <= 25) col = LANG === 'ja' ? 'グレー' : 'Gray';
-  else { col = SKIN_COLOR_NAMES[LANG][SKIN_COLOR_NAMES[LANG].length - 1][1]; for (const [lim, nm] of SKIN_COLOR_NAMES[LANG]) if (c.h < lim) { col = nm; break; } }
-  return LANG === 'ja' ? col + pat : col + ' ' + pat;
+  const li = LANG === 'ja' ? 0 : 1;
+  const base = colNames(spec.color, spec.tone)[li];
+  if (spec.cross) { const p = colNames(spec.accent, spec.ptone)[li]; return LANG === 'ja' ? base + '×' + p + pat : base + ' x ' + p + ' ' + pat; }
+  return LANG === 'ja' ? base + pat : base + ' ' + pat;
 }
 // ---------------- pattern picker: dress-up page + ticket page ----------------
 let skinTab = 'owned', skinShown = 60, skinArmId = -2;
@@ -1316,7 +1333,7 @@ document.querySelectorAll('.langbtn').forEach(b => b.addEventListener('click', (
 }));
 applyLang();
 piBoot();
-document.getElementById('verTag').textContent = 'Snake Park Pi v60';
+document.getElementById('verTag').textContent = 'Snake Park Pi v61';
 if (location.hostname !== 'snake-app-pi.pages.dev') {
   document.getElementById('boostPlayBtn').style.display = 'none';
   document.getElementById('payMsg').style.display = 'none';
