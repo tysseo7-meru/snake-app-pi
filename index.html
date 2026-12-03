@@ -247,14 +247,14 @@ function buildSprites(color, spec) {
       list = [beadCanvas(color, 1), beadCanvas(A, 1)];
       break;
     case 'spots': case 'spotsT': {
-      const blob = (pts) => (g) => { g.fillStyle = A; g.globalAlpha = 0.75;
+      const blob = (pts) => (g) => { g.fillStyle = A; g.globalAlpha = spec.pat === 'spotsT' ? 0.92 : 0.75;
         for (const [x, y, r] of pts) { g.beginPath(); g.arc(x, y, r, 0, 6.29); g.fill(); } g.globalAlpha = 1; };
       list = [beadCanvas(color, 1, blob([[30, 34, 7], [62, 58, 9], [44, 76, 5]])),
               beadCanvas(color, 0.94, blob([[58, 28, 6], [30, 62, 8], [70, 74, 5]])),
               beadCanvas(color, 1, blob([[40, 48, 10], [68, 36, 5], [24, 74, 6]]))];
       break; }
     case 'camo': case 'camoT': {
-      const blotch = (pts) => (g) => { g.fillStyle = A; g.globalAlpha = 0.55;
+      const blotch = (pts) => (g) => { g.fillStyle = A; g.globalAlpha = spec.pat === 'camoT' ? 0.82 : 0.55;
         for (const [x, y, rx, ry, rot] of pts) { g.beginPath(); g.ellipse(x, y, rx, ry, rot, 0, 6.29); g.fill(); } g.globalAlpha = 1; };
       list = [beadCanvas(color, 1, blotch([[30, 36, 14, 9, 0.5], [64, 62, 16, 10, -0.4], [52, 22, 10, 6, 0.2]])),
               beadCanvas(color, 0.95, blotch([[58, 34, 13, 8, -0.6], [28, 66, 15, 9, 0.3], [74, 76, 9, 6, 0]])),
@@ -262,18 +262,18 @@ function buildSprites(color, spec) {
       break; }
     case 'scales': case 'scalesT': {
       dir = true;
-      const plates = (off) => (g) => { g.strokeStyle = A; g.globalAlpha = 0.5; g.lineWidth = 3.4;
+      const plates = (off) => (g) => { g.strokeStyle = A; g.globalAlpha = spec.pat === 'scalesT' ? 0.85 : 0.5; g.lineWidth = 3.4;
         for (const yy of [26 + off, 48 + off, 70 + off]) { g.beginPath(); g.arc(48, yy - 18, 44, 0.3, Math.PI - 0.3); g.stroke(); } g.globalAlpha = 1; };
       list = [beadCanvas(color, 1, plates(0)), beadCanvas(color, 0.93, plates(6))];
       break; }
     case 'stripe': case 'stripeT': {
       dir = true;
-      const stripe = (g) => { g.fillStyle = A; g.globalAlpha = 0.85; g.fillRect(-2, 39, 100, 18); g.globalAlpha = 1; };
+      const stripe = (g) => { g.fillStyle = A; g.globalAlpha = spec.pat === 'stripeT' ? 0.95 : 0.85; g.fillRect(-2, 39, 100, 18); g.globalAlpha = 1; };
       list = [beadCanvas(color, 1, stripe), beadCanvas(color, 0.93, stripe)];
       break; }
     case 'tiger': case 'tigerT': {
       dir = true;
-      const tbands = (g) => { g.fillStyle = A; g.globalAlpha = 0.5;
+      const tbands = (g) => { g.fillStyle = A; g.globalAlpha = spec.pat === 'tigerT' ? 0.78 : 0.5;
         for (const xx of [22, 46, 70]) g.fillRect(xx, -2, 8, 100); g.globalAlpha = 1; };
       list = [beadCanvas(color, 1, tbands), beadCanvas(color, 0.93, tbands)];
       break; }
@@ -315,7 +315,7 @@ function skinSpritesFor(id) {
 // IDs 0-11 are the free patterns. ID 12 is a designed pattern (black with a
 // gold stripe). IDs 13-999 are generated deterministically from the ID, so
 // every client renders the same catalog from the ID alone.
-const SKIN_TOTAL = 1066, SKIN_FREE = 12, SKIN_REWARD_ID = 12;
+const SKIN_TOTAL = 1114, SKIN_FREE = 12, SKIN_REWARD_ID = 12;
 const SKIN_PATS = ['bead', 'bands', 'spots', 'camo', 'scales', 'stripe', 'tiger', 'rainbow'];
 function skinRng(seed) { let a = seed >>> 0; return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 function hslHex(h, s, l) { s /= 100; l /= 100; const a = s * Math.min(l, 1 - l); const f = n => { const k = (n + h / 30) % 12; return l - a * Math.max(-1, Math.min(k - 3, Math.min(9 - k, 1))); }; const to = x => Math.round(255 * x).toString(16).padStart(2, '0'); return '#' + to(f(0)) + to(f(8)) + to(f(4)); }
@@ -331,12 +331,24 @@ function skinSpec(id) {
     if (k < 6) spec = { color: '#23232b', pat: pats[k], accent: '#9aa3b2' };
     else if (k < 12) spec = { color: '#6b3a1f', pat: pats[k - 6], accent: '#d9a05a' };
     else if (k < 21) { const h = [0, 30, 55, 85, 130, 178, 222, 272, 318][k - 12];
-           spec = { color: hslHex(h, 75, 53), pat: 'twotone', accent: hslHex(h, 60, 6) }; } // each colour with its own blackish shade
+           spec = { color: hslHex(h, 75, 53), pat: 'twotone', accent: hslHex(h, 80, 14) }; } // each colour with its own blackish shade
     else if (k < 57) { const hues = [0, 30, 55, 85, 130, 178, 222, 272, 318]; const tpats = ['tigerT', 'spotsT', 'camoT', 'scalesT'];
            const m = k - 21, h = hues[Math.floor(m / 4)];
-           spec = { color: hslHex(h, 75, 53), pat: tpats[m % 4], accent: hslHex(h, 60, 6) }; } // patterns drawn in the blackish shade
-    else { const h = [0, 30, 55, 85, 130, 178, 222, 272, 318][k - 57];
-           spec = { color: hslHex(h, 75, 53), pat: 'stripeT', accent: hslHex(h, 60, 6) }; } // stripe in the blackish shade
+           spec = { color: hslHex(h, 75, 53), pat: tpats[m % 4], accent: hslHex(h, 80, 14) }; } // patterns drawn in the blackish shade
+    else if (k < 66) { const h = [0, 30, 55, 85, 130, 178, 222, 272, 318][k - 57];
+           spec = { color: hslHex(h, 75, 53), pat: 'stripeT', accent: hslHex(h, 80, 14) }; } // stripe in the blackish shade
+    else { // colour-version sets: gold, silver, gray, white — 6 patterns + 6 two-tones each
+      const sets = [
+        { tone: 'gold',   base: '#d4af37', acc: '#7a5c14', tbase: hslHex(43, 75, 53), tacc: hslHex(43, 80, 14) },
+        { tone: 'silver', base: '#c3c9d1', acc: '#6e757f', tbase: '#ccd1d8', tacc: '#565d66' },
+        { tone: 'gray',   base: '#8a8f98', acc: '#33373c', tbase: '#8a8f98', tacc: '#22252a' },
+        { tone: 'white',  base: '#f2f3f5', acc: '#9aa0a8', tbase: '#f5f6f7', tacc: '#6b7076' }
+      ];
+      const m = k - 66, set = sets[Math.floor(m / 12)], j = m % 12;
+      if (j < 6) spec = { color: set.base, pat: pats[j], accent: set.acc, tone: set.tone };
+      else { const tp = ['twotone', 'tigerT', 'spotsT', 'camoT', 'scalesT', 'stripeT'][j - 6];
+             spec = { color: set.tbase, pat: tp, accent: set.tacc, tone: set.tone }; }
+    }
   }
   else {
     const r = skinRng((id + 1) * 2654435761 >>> 0);
@@ -410,6 +422,7 @@ function skinName(id) {
   const spec = skinSpec(id);
   if (spec.pat === 'rainbow') return LANG === 'ja' ? '虹色' : 'Rainbow';
   const pat = SKIN_PAT_NAMES[LANG][spec.pat] || spec.pat;
+  if (spec.tone) { const tn = { gold: ['きんいろ', 'Gold'], silver: ['ぎんいろ', 'Silver'], gray: ['グレー', 'Gray'], white: ['しろ', 'White'] }[spec.tone]; return LANG === 'ja' ? tn[0] + pat : tn[1] + ' ' + pat; }
   const c = hexHsl(spec.color);
   let col;
   if (c.s <= 30 && c.l <= 25) col = LANG === 'ja' ? 'くろ' : 'Black';
@@ -1303,7 +1316,7 @@ document.querySelectorAll('.langbtn').forEach(b => b.addEventListener('click', (
 }));
 applyLang();
 piBoot();
-document.getElementById('verTag').textContent = 'Snake Park Pi v59';
+document.getElementById('verTag').textContent = 'Snake Park Pi v60';
 if (location.hostname !== 'snake-app-pi.pages.dev') {
   document.getElementById('boostPlayBtn').style.display = 'none';
   document.getElementById('payMsg').style.display = 'none';
