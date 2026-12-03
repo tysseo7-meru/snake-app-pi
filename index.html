@@ -315,7 +315,7 @@ function skinSpritesFor(id) {
 // IDs 0-11 are the free patterns. ID 12 is a designed pattern (black with a
 // gold stripe). IDs 13-999 are generated deterministically from the ID, so
 // every client renders the same catalog from the ID alone.
-const SKIN_TOTAL = 1000, SKIN_FREE = 12, SKIN_REWARD_ID = 12;
+const SKIN_TOTAL = 1012, SKIN_FREE = 12, SKIN_REWARD_ID = 12;
 const SKIN_PATS = ['bead', 'bands', 'spots', 'camo', 'scales', 'stripe', 'tiger', 'rainbow'];
 function skinRng(seed) { let a = seed >>> 0; return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 function hslHex(h, s, l) { s /= 100; l /= 100; const a = s * Math.min(l, 1 - l); const f = n => { const k = (n + h / 30) % 12; return l - a * Math.max(-1, Math.min(k - 3, Math.min(9 - k, 1))); }; const to = x => Math.round(255 * x).toString(16).padStart(2, '0'); return '#' + to(f(0)) + to(f(8)) + to(f(4)); }
@@ -325,6 +325,12 @@ function skinSpec(id) {
   if (spec) return spec;
   if (id < SKIN_FREE) { const color = COLORS[id]; spec = Object.assign({ color }, SKIN_OF[color] || { pat: 'bead' }); }
   else if (id === SKIN_REWARD_ID) spec = { color: '#33333d', pat: 'stripe', accent: '#ffd94d' }; // black body, gold stripe
+  else if (id >= 1000) { // hand-added sets: black x patterns, dark brown x patterns
+    const pats = ['bands', 'stripe', 'tiger', 'scales', 'spots', 'camo'];
+    const k = id - 1000;
+    spec = k < 6 ? { color: '#23232b', pat: pats[k], accent: '#9aa3b2' }
+                 : { color: '#6b3a1f', pat: pats[k - 6], accent: '#d9a05a' };
+  }
   else {
     const r = skinRng((id + 1) * 2654435761 >>> 0);
     const hue = Math.floor((id * 137.508 + r() * 24) % 360);
@@ -400,6 +406,7 @@ function skinName(id) {
   const c = hexHsl(spec.color);
   let col;
   if (c.s <= 30 && c.l <= 25) col = LANG === 'ja' ? 'くろ' : 'Black';
+  else if (c.h <= 40 && c.l <= 32 && c.s > 30) col = LANG === 'ja' ? 'こげ茶' : 'Dark Brown';
   else if (c.s <= 25 && c.l >= 82) col = LANG === 'ja' ? 'しろ' : 'White';
   else if (c.s <= 25) col = LANG === 'ja' ? 'グレー' : 'Gray';
   else { col = SKIN_COLOR_NAMES[LANG][SKIN_COLOR_NAMES[LANG].length - 1][1]; for (const [lim, nm] of SKIN_COLOR_NAMES[LANG]) if (c.h < lim) { col = nm; break; } }
@@ -1289,7 +1296,7 @@ document.querySelectorAll('.langbtn').forEach(b => b.addEventListener('click', (
 }));
 applyLang();
 piBoot();
-document.getElementById('verTag').textContent = 'Snake Park Pi v54';
+document.getElementById('verTag').textContent = 'Snake Park Pi v55';
 if (location.hostname !== 'snake-app-pi.pages.dev') {
   document.getElementById('boostPlayBtn').style.display = 'none';
   document.getElementById('payMsg').style.display = 'none';
