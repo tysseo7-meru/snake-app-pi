@@ -425,7 +425,16 @@ function renderSkins() {
   const grid = document.getElementById('skinGrid'); grid.innerHTML = '';
   let ids = [];
   if (skinTab === 'owned') { ids.push(-1); for (let i = 0; i < SKIN_TOTAL; i++) if (skinIsOwned(i)) ids.push(i); }
-  else for (let i = SKIN_FREE; i < SKIN_TOTAL; i++) if (!ticketSkins.has(i)) ids.push(i);
+  else { // shop: one entry per distinct design (same name = same design), and no plain patterns
+    const seen = new Set();
+    for (let i = SKIN_FREE; i < SKIN_TOTAL; i++) {
+      if (skinSpec(i).pat === 'bead') continue;
+      const key = skinName(i);
+      if (ticketSkins.has(i)) { seen.add(key); continue; }
+      if (seen.has(key)) continue;
+      seen.add(key); ids.push(i);
+    }
+  }
   for (const id of ids.slice(0, skinShown)) {
     const cell = document.createElement('div'); cell.className = 'skincell';
     const cv = document.createElement('canvas'); cv.width = 88; cv.height = 32; skinPreview(cv, id); cell.appendChild(cv);
@@ -1280,7 +1289,7 @@ document.querySelectorAll('.langbtn').forEach(b => b.addEventListener('click', (
 }));
 applyLang();
 piBoot();
-document.getElementById('verTag').textContent = 'Snake Park Pi v53';
+document.getElementById('verTag').textContent = 'Snake Park Pi v54';
 if (location.hostname !== 'snake-app-pi.pages.dev') {
   document.getElementById('boostPlayBtn').style.display = 'none';
   document.getElementById('payMsg').style.display = 'none';
