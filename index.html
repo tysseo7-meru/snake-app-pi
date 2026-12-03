@@ -1064,7 +1064,16 @@ function gameOver() {
   try { submitScore(); renderGlobalScores(); } catch (e) {}
 }
 document.getElementById('playBtn').addEventListener('click', startGame);
-document.getElementById('againBtn').addEventListener('click', startGame);
+// "Play again" goes back to the top screen (not a direct restart), so the
+// player chooses again each time — including the paid Always Boost button.
+function backToTop() {
+  overScr.classList.add('hidden');
+  demoMode = true;
+  spawnWorld(T('you')); // backdrop demo behind the start screen, same as at page load
+  startScr.classList.remove('hidden');
+  publishNow();
+}
+document.getElementById('againBtn').addEventListener('click', backToTop);
 document.getElementById('nameIn').addEventListener('keydown', e => { if (e.key === 'Enter') startGame(); });
 try { const n = localStorage.getItem('snakeName'); if (n) document.getElementById('nameIn').value = n; } catch (e) {}
 document.querySelectorAll('.bgmbtn').forEach(b => b.addEventListener('click', toggleBgm));
@@ -1076,7 +1085,7 @@ document.querySelectorAll('.langbtn').forEach(b => b.addEventListener('click', (
 }));
 applyLang();
 piBoot();
-document.getElementById('verTag').textContent = 'Snake Park Pi v43';
+document.getElementById('verTag').textContent = 'Snake Park Pi v44';
 if (location.hostname !== 'snake-app-pi.pages.dev') {
   document.getElementById('boostPlayBtn').style.display = 'none';
   document.getElementById('payMsg').style.display = 'none';
