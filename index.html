@@ -27,7 +27,7 @@
   body { font-family: -apple-system, "Hiragino Sans", "Noto Sans JP", sans-serif; color: #eef; }
   #game { position: fixed; inset: 0; display: block; touch-action: none; }
   .hud { position: fixed; z-index: 5; pointer-events: none; }
-  #board { top: 10px; right: 10px; background: rgba(10,14,30,.62); border: 1px solid rgba(140,160,255,.25);
+  #board { top: 58px; right: 10px; background: rgba(10,14,30,.62); border: 1px solid rgba(140,160,255,.25);
            border-radius: 10px; padding: 8px 12px; font-size: 13px; line-height: 1.55; min-width: 168px; }
   #board h4 { font-size: 12px; color: #9fb4ff; letter-spacing: .08em; margin-bottom: 2px; }
   #board .me { color: #ffd76a; font-weight: 700; }
@@ -86,7 +86,7 @@
     .screen button { padding: 8px 26px; font-size: 16px; }
     #hsBox { max-height: 24vh; overflow-y: auto; font-size: 12px; padding: 6px 12px; }
     #boostBtn { width: 66px; height: 66px; right: 12px; bottom: 12px; font-size: 12px; }
-    #board { font-size: 11.5px; padding: 5px 8px; min-width: 0; }
+    #board { font-size: 11.5px; padding: 5px 8px; min-width: 0; top: 46px; }
     #status { font-size: 12px; padding: 5px 8px; }
     #bgmBtn { top: 52px; padding: 5px 12px; font-size: 12px; }
   }
@@ -144,8 +144,8 @@
   <h2 id="skinTitle" style="text-align:center;color:#aee2ff;font-size:20px;margin:6px 0 2px">ヘビの模様</h2>
   <p id="skinInfo" style="text-align:center;color:#9fb4ff;font-size:12px;margin:0 0 10px"></p>
   <div style="text-align:center;margin-bottom:10px">
-    <button id="skinTabOwned" class="skintab">持っている</button>
-    <button id="skinTabAll" class="skintab">すべて</button>
+    <button id="skinTabOwned" class="skintab">着せ替え</button>
+    <button id="skinTabAll" class="skintab">手に入れる</button>
     <button id="skinClose" class="skintab">閉じる</button>
   </div>
   <div id="skinGrid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px;max-width:640px;margin:0 auto"></div>
@@ -296,11 +296,10 @@ function skinSpritesFor(id) {
 }
 
 // ---------------- snake pattern catalog: 1,000 designs ----------------
-// IDs 0-11 are the free patterns. ID 12 is the high-score reward pattern.
-// IDs 13-999 are generated deterministically from the ID (reserved for the
-// future shop), so every client renders the same catalog from the ID alone.
+// IDs 0-11 are the free patterns. ID 12 is a designed pattern (black with a
+// gold stripe). IDs 13-999 are generated deterministically from the ID, so
+// every client renders the same catalog from the ID alone.
 const SKIN_TOTAL = 1000, SKIN_FREE = 12, SKIN_REWARD_ID = 12;
-const SKIN_SCORE_NEED = 100000; // PROVISIONAL: best score that earns the reward pattern (Akira to decide)
 const SKIN_PATS = ['bead', 'bands', 'spots', 'camo', 'scales', 'stripe', 'tiger', 'rainbow'];
 function skinRng(seed) { let a = seed >>> 0; return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 function hslHex(h, s, l) { s /= 100; l /= 100; const a = s * Math.min(l, 1 - l); const f = n => { const k = (n + h / 30) % 12; return l - a * Math.max(-1, Math.min(k - 3, Math.min(9 - k, 1))); }; const to = x => Math.round(255 * x).toString(16).padStart(2, '0'); return '#' + to(f(0)) + to(f(8)) + to(f(4)); }
@@ -327,29 +326,71 @@ function skinSpec(id) {
   skinSpecCache.set(id, spec);
   return spec;
 }
-// Ownership: free patterns are always owned; the reward pattern is owned
-// while the player's best score (kept in the score records) meets the mark.
-let skinEquipped = -1, myBestEver = 0;
-function skinIsOwned(id) { return id < SKIN_FREE || (id === SKIN_REWARD_ID && myBestEver >= SKIN_SCORE_NEED); }
+// Ownership: the 12 free patterns are always owned. Any other pattern is
+// obtained with a dress-up ticket: a game awards one ticket per 10,000
+// points scored in that game, and one ticket buys one pattern, kept for
+// good. Tickets and patterns are stored on the device and in Firestore.
+const SKIN_TICKET_STEP = 10000;
+let skinEquipped = -1, myBestEver = 0, ticketBal = 0;
+const ticketSkins = new Set();
+function skinIsOwned(id) { return id < SKIN_FREE || ticketSkins.has(id); }
+function awardTickets(score) {
+  const t = Math.floor(score / SKIN_TICKET_STEP);
+  if (t <= 0 || demoMode) return;
+  ticketBal += t;
+  saveSkins();
+  const el = document.getElementById('overStats');
+  if (el) el.textContent += '　' + T('skGot').replace('{n}', t);
+}
 function localBest() {
   let b = 0;
   try { for (const e of JSON.parse(localStorage.getItem('snakeHighScores') || '[]')) if (e && e.score > b) b = e.score; } catch (e) {}
   const p = pendingBest(); if (p && p.score > b) b = p.score;
   return Math.floor(b);
 }
-function saveEquip() { try { localStorage.setItem('snakeSkinsV1', JSON.stringify({ eq: skinEquipped })); } catch (e) {} }
+function saveSkinsLocal() { try { localStorage.setItem('snakeSkinsV1', JSON.stringify({ eq: skinEquipped, owned: [...ticketSkins], bal: ticketBal })); } catch (e) {} }
+function saveSkins() {
+  saveSkinsLocal();
+  if (fbDb) { try { fbDb.collection('snakeSkins').doc(scoreDocId()).set({ owned: [...ticketSkins], eq: skinEquipped, bal: ticketBal, u: Date.now() }, { merge: true }).catch(() => {}); } catch (e) {} }
+}
 function loadSkinsLocal() {
-  try { const d = JSON.parse(localStorage.getItem('snakeSkinsV1') || 'null'); if (d && typeof d.eq === 'number') skinEquipped = d.eq; } catch (e) {}
+  try { const d = JSON.parse(localStorage.getItem('snakeSkinsV1') || 'null'); if (d) { if (typeof d.eq === 'number') skinEquipped = d.eq; for (const x of (d.owned || [])) ticketSkins.add(x); if (typeof d.bal === 'number' && d.bal > ticketBal) ticketBal = d.bal; } } catch (e) {}
   myBestEver = Math.max(myBestEver, localBest());
 }
-function loadSkinRemote() { // best score from the server score record (one read)
+function loadSkinRemote() {
   if (!fbDb) return;
-  try { fbDb.collection('snakeScores').doc(scoreDocId()).get().then(snap => { if (snap.exists && snap.data() && snap.data().score > myBestEver) myBestEver = Math.floor(snap.data().score); }).catch(() => {}); } catch (e) {}
+  try {
+    fbDb.collection('snakeScores').doc(scoreDocId()).get().then(snap => { if (snap.exists && snap.data() && snap.data().score > myBestEver) myBestEver = Math.floor(snap.data().score); }).catch(() => {});
+    fbDb.collection('snakeSkins').doc(scoreDocId()).get().then(snap => {
+      if (!snap.exists) return;
+      const d = snap.data() || {};
+      for (const x of (d.owned || [])) ticketSkins.add(x);
+      if (skinEquipped < 0 && typeof d.eq === 'number') skinEquipped = d.eq;
+      if (typeof d.bal === 'number' && d.bal > ticketBal) ticketBal = d.bal;
+      saveSkinsLocal(); updateSkinBtn();
+    }).catch(() => {});
+  } catch (e) {}
 }
-// ---------------- pattern picker (dress-up page) ----------------
-let skinTab = 'owned', skinShown = 60;
-function updateSkinBtn() { const b = document.getElementById('skinBtn'); if (b) b.textContent = T('skBtn') + (skinEquipped >= 0 ? '：No.' + (skinEquipped + 1) : ''); }
-function openSkins() { loadSkinsLocal(); skinTab = 'owned'; skinShown = 60; renderSkins(); document.getElementById('skinScr').classList.remove('hidden'); }
+// Pattern names come from the design itself: body colour + pattern kind.
+function hexHsl(hex) { const n = parseInt(hex.slice(1), 16); const r = (n >> 16 & 255) / 255, g = (n >> 8 & 255) / 255, b = (n & 255) / 255; const mx = Math.max(r, g, b), mn = Math.min(r, g, b); const l = (mx + mn) / 2; if (mx === mn) return { h: 0, s: 0, l: l * 100 }; const d = mx - mn; const s = (l > 0.5 ? d / (2 - mx - mn) : d / (mx + mn)) * 100; let h = mx === r ? (g - b) / d + (g < b ? 6 : 0) : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; return { h: h * 60, s, l: l * 100 }; }
+const SKIN_COLOR_NAMES = { ja: [[15, 'あか'], [44, 'オレンジ'], [70, 'きいろ'], [100, 'きみどり'], [160, 'みどり'], [195, 'みずいろ'], [255, 'あお'], [290, 'むらさき'], [345, 'ピンク'], [361, 'あか']], en: [[15, 'Red'], [44, 'Orange'], [70, 'Yellow'], [100, 'Lime'], [160, 'Green'], [195, 'Sky'], [255, 'Blue'], [290, 'Purple'], [345, 'Pink'], [361, 'Red']] };
+const SKIN_PAT_NAMES = { ja: { bead: '無地', bands: 'リング', stripe: 'ライン', tiger: 'トラ', scales: 'ウロコ', spots: '水玉', camo: '迷彩', rainbow: '虹' }, en: { bead: 'Plain', bands: 'Rings', stripe: 'Stripe', tiger: 'Tiger', scales: 'Scales', spots: 'Dots', camo: 'Camo', rainbow: 'Rainbow' } };
+function skinName(id) {
+  const spec = skinSpec(id);
+  if (spec.pat === 'rainbow') return LANG === 'ja' ? '虹色' : 'Rainbow';
+  const pat = SKIN_PAT_NAMES[LANG][spec.pat] || spec.pat;
+  const c = hexHsl(spec.color);
+  let col;
+  if (c.s <= 30 && c.l <= 25) col = LANG === 'ja' ? 'くろ' : 'Black';
+  else if (c.s <= 25 && c.l >= 82) col = LANG === 'ja' ? 'しろ' : 'White';
+  else if (c.s <= 25) col = LANG === 'ja' ? 'グレー' : 'Gray';
+  else { col = SKIN_COLOR_NAMES[LANG][SKIN_COLOR_NAMES[LANG].length - 1][1]; for (const [lim, nm] of SKIN_COLOR_NAMES[LANG]) if (c.h < lim) { col = nm; break; } }
+  return LANG === 'ja' ? col + pat : col + ' ' + pat;
+}
+// ---------------- pattern picker: dress-up page + ticket page ----------------
+let skinTab = 'owned', skinShown = 60, skinArmId = -2;
+function updateSkinBtn() { const b = document.getElementById('skinBtn'); if (b) b.textContent = T('skBtn') + (skinEquipped >= 0 ? '：' + skinName(skinEquipped) : ''); }
+function openSkins() { loadSkinsLocal(); skinTab = 'owned'; skinShown = 60; skinArmId = -2; renderSkins(); document.getElementById('skinScr').classList.remove('hidden'); }
 function closeSkins() { document.getElementById('skinScr').classList.add('hidden'); }
 function skinPreview(cv, id) {
   const g = cv.getContext('2d');
@@ -357,28 +398,41 @@ function skinPreview(cv, id) {
   for (let k = 0; k < 3; k++) g.drawImage(list[k % list.length], 4 + k * 27, 2, 28, 28);
 }
 function renderSkins() {
-  document.getElementById('skinInfo').textContent = T('skInfo').replace('{best}', myBestEver.toLocaleString()).replace('{unlocked}', skinIsOwned(SKIN_REWARD_ID) ? 1 : 0);
+  const info = document.getElementById('skinInfo');
+  info.textContent = skinTab === 'owned'
+    ? T('skInfo').replace('{best}', myBestEver.toLocaleString()).replace('{bal}', ticketBal)
+    : T('skShopInfo').replace('{bal}', ticketBal) + '（' + T('skTicketHint') + '）';
   document.getElementById('skinTabOwned').style.opacity = skinTab === 'owned' ? 1 : 0.55;
-  document.getElementById('skinTabAll').style.opacity = skinTab === 'all' ? 1 : 0.55;
+  document.getElementById('skinTabAll').style.opacity = skinTab === 'shop' ? 1 : 0.55;
   const grid = document.getElementById('skinGrid'); grid.innerHTML = '';
   let ids = [];
   if (skinTab === 'owned') { ids.push(-1); for (let i = 0; i < SKIN_TOTAL; i++) if (skinIsOwned(i)) ids.push(i); }
-  else for (let i = 0; i < SKIN_TOTAL; i++) ids.push(i);
+  else for (let i = SKIN_FREE; i < SKIN_TOTAL; i++) if (!ticketSkins.has(i)) ids.push(i);
   for (const id of ids.slice(0, skinShown)) {
     const cell = document.createElement('div'); cell.className = 'skincell';
     const cv = document.createElement('canvas'); cv.width = 88; cv.height = 32; skinPreview(cv, id); cell.appendChild(cv);
-    const no = document.createElement('div'); no.className = 'no'; no.textContent = id < 0 ? T('skRandom') : 'No.' + (id + 1); cell.appendChild(no);
-    if (id === skinEquipped || (id < 0 && skinEquipped < 0)) { const d = document.createElement('div'); d.className = 'lock'; d.textContent = '● ' + T('skEquipped'); cell.appendChild(d); }
-    else if (id < 0 || skinIsOwned(id)) { const b = document.createElement('button'); b.textContent = T('skEquip'); b.addEventListener('click', () => { skinEquipped = id; saveEquip(); updateSkinBtn(); renderSkins(); }); cell.appendChild(b); }
-    else { const d = document.createElement('div'); d.className = 'lock'; d.textContent = id === SKIN_REWARD_ID ? T('skNeed').replace('{n}', SKIN_SCORE_NEED.toLocaleString()) : T('skSoon'); cell.appendChild(d); }
+    const no = document.createElement('div'); no.className = 'no'; no.textContent = id < 0 ? T('skRandom') : skinName(id); cell.appendChild(no);
+    if (skinTab === 'owned') {
+      if (id === skinEquipped || (id < 0 && skinEquipped < 0)) { const d = document.createElement('div'); d.className = 'lock'; d.textContent = '● ' + T('skEquipped'); cell.appendChild(d); }
+      else { const b = document.createElement('button'); b.textContent = T('skEquip'); b.addEventListener('click', () => { skinEquipped = id; saveSkins(); updateSkinBtn(); renderSkins(); }); cell.appendChild(b); }
+    } else {
+      if (ticketBal > 0) { const b = document.createElement('button'); b.className = 'buy'; b.textContent = skinArmId === id ? T('skGetConfirm') : T('skGet'); b.addEventListener('click', () => { if (skinArmId === id) buyWithTicket(id); else { skinArmId = id; renderSkins(); } }); cell.appendChild(b); }
+      else { const d = document.createElement('div'); d.className = 'lock'; d.textContent = T('skNoTicket'); cell.appendChild(d); }
+    }
     grid.appendChild(cell);
   }
   document.getElementById('skinMore').style.display = ids.length > skinShown ? '' : 'none';
 }
+function buyWithTicket(id) {
+  if (ticketBal <= 0 || skinIsOwned(id)) return;
+  ticketBal -= 1; ticketSkins.add(id); skinEquipped = id; skinArmId = -2;
+  saveSkins(); updateSkinBtn();
+  skinTab = 'owned'; skinShown = 60; renderSkins();
+}
 document.getElementById('skinBtn').addEventListener('click', openSkins);
 document.getElementById('skinClose').addEventListener('click', closeSkins);
-document.getElementById('skinTabOwned').addEventListener('click', () => { skinTab = 'owned'; skinShown = 60; renderSkins(); });
-document.getElementById('skinTabAll').addEventListener('click', () => { skinTab = 'all'; skinShown = 60; renderSkins(); });
+document.getElementById('skinTabOwned').addEventListener('click', () => { skinTab = 'owned'; skinShown = 60; skinArmId = -2; renderSkins(); });
+document.getElementById('skinTabAll').addEventListener('click', () => { skinTab = 'shop'; skinShown = 60; skinArmId = -2; renderSkins(); });
 document.getElementById('skinMore').addEventListener('click', () => { skinShown += 60; renderSkins(); });
 loadSkinsLocal();
 // faint hexagon tile for the lake surface (seamless: 192x168 = 4x48 x 4x42 grid)
@@ -399,7 +453,7 @@ try { LANG = localStorage.getItem('snakeLang') || 'en'; } catch (e) {}
 const STR = {
   ja: { title: 'Snake Park', desc: '光る粒を食べて長くなろう。他の蛇の体に頭が当たると負け。逆に、自分の体に当てさせれば相手が粒になって食べられる。押している間はブースト（速くなる代わりに少しずつ短くなる）。',
         ph: '名前（例：アキラ）', play: 'あそぶ', how: 'PC：マウスで向き、押している間ブースト／ スマホ：触れた所からドラッグで向き（スティック操作）、右下ボタン長押しでブースト。横画面でも遊べます',
-        len: '長さ', rank: '順位', board: 'ランキング', boost: 'ブースト', over: 'ゲームオーバー', again: 'トップ画面へ', priv: 'プライバシーポリシー', tos: '利用規約', skBtn: '模様をえらぶ', skTitle: 'ヘビの模様', skTabOwned: '持っている', skTabAll: 'すべて', skClose: '閉じる', skMore: 'もっと見る', skEquip: 'つける', skEquipped: '使用中', skSoon: '準備中', skRandom: 'ランダム', skNeed: 'ベスト{n}で解放', skInfo: 'ベストスコア {best}／スコア解放 {unlocked}種',
+        len: '長さ', rank: '順位', board: 'ランキング', boost: 'ブースト', over: 'ゲームオーバー', again: 'トップ画面へ', priv: 'プライバシーポリシー', tos: '利用規約', skBtn: '模様をえらぶ', skTitle: 'ヘビの模様', skTabOwned: '着せ替え', skTabAll: '手に入れる', skClose: '閉じる', skMore: 'もっと見る', skEquip: 'つける', skEquipped: '使用中', skRandom: 'ランダム', skInfo: 'ベスト {best}点／チケット {bal}枚', skShopInfo: 'チケット {bal}枚', skTicketHint: 'ゲームで1万点ごとにチケット1枚もらえます', skGot: 'チケット{n}枚ゲット！', skGet: 'チケット1枚で手に入れる', skGetConfirm: 'チケット1枚を使う', skNoTicket: 'チケットがありません',
         finalLen: '最終の長さ： ', you: 'あなた', youDown: 'あなたは倒れた…', down: ' が倒れた', by: '（', byEnd: '）',
         bgmOn: 'BGM：オン', bgmOff: 'BGM：オフ', online: 'オンライン', hs: 'ハイスコア', hsAll: 'みんなのハイスコア',
         piStep1: 'Piに接続しています…', piStep2: 'Piでサインインしています…', piStep3: '確認しています…',
@@ -409,7 +463,7 @@ const STR = {
         payWait: '支払いの手続き中です…', payNg: '支払いが完了しませんでした。' },
   en: { title: 'Snake Park', desc: 'Eat the glowing orbs to grow longer. If your head touches another snake\'s body, you lose. Make others crash into you and eat the orbs they drop. Hold to boost (faster, but you slowly shrink).',
         ph: 'Name (e.g. Alex)', play: 'Play', how: 'PC: steer with the mouse, hold to boost / Phone: drag anywhere to steer (joystick), hold the button to boost. Landscape works too',
-        len: 'Length', rank: 'Rank', board: 'Ranking', boost: 'BOOST', over: 'Game Over', again: 'Back to top', priv: 'Privacy Policy', tos: 'Terms of Service', skBtn: 'Choose pattern', skTitle: 'Snake patterns', skTabOwned: 'Owned', skTabAll: 'All', skClose: 'Close', skMore: 'Show more', skEquip: 'Use', skEquipped: 'In use', skSoon: 'Coming soon', skRandom: 'Random', skNeed: 'Best {n} to unlock', skInfo: 'Best score {best} / score-unlocked: {unlocked}',
+        len: 'Length', rank: 'Rank', board: 'Ranking', boost: 'BOOST', over: 'Game Over', again: 'Back to top', priv: 'Privacy Policy', tos: 'Terms of Service', skBtn: 'Choose pattern', skTitle: 'Snake patterns', skTabOwned: 'Dress up', skTabAll: 'Get patterns', skClose: 'Close', skMore: 'Show more', skEquip: 'Use', skEquipped: 'In use', skRandom: 'Random', skInfo: 'Best {best} / tickets: {bal}', skShopInfo: 'Tickets: {bal}', skTicketHint: 'Earn 1 ticket per 10,000 points in a game', skGot: 'You got {n} ticket(s)!', skGet: 'Get for 1 ticket', skGetConfirm: 'Use 1 ticket', skNoTicket: 'No tickets',
         finalLen: 'Final length: ', you: 'You', youDown: 'You went down…', down: ' went down', by: ' (by ', byEnd: ')',
         bgmOn: 'BGM: On', bgmOff: 'BGM: Off', online: 'Online', hs: 'High Scores', hsAll: "Everyone's High Scores",
         piStep1: 'Connecting to Pi…', piStep2: 'Signing in with Pi…', piStep3: 'Verifying…',
@@ -1183,6 +1237,7 @@ function gameOver() {
   document.getElementById('overStats').textContent = T('finalLen') + Math.floor(player.score);
   setTimeout(() => overScr.classList.remove('hidden'), 650); // show the screen first: scoring must never block it
   try { recordHighScore(); } catch (e) {}
+  try { awardTickets(Math.floor(player.score)); } catch (e) {}
   try { submitScore(); renderGlobalScores(); } catch (e) {}
 }
 document.getElementById('playBtn').addEventListener('click', startGame);
@@ -1207,7 +1262,7 @@ document.querySelectorAll('.langbtn').forEach(b => b.addEventListener('click', (
 }));
 applyLang();
 piBoot();
-document.getElementById('verTag').textContent = 'Snake Park Pi v47';
+document.getElementById('verTag').textContent = 'Snake Park Pi v48';
 if (location.hostname !== 'snake-app-pi.pages.dev') {
   document.getElementById('boostPlayBtn').style.display = 'none';
   document.getElementById('payMsg').style.display = 'none';
