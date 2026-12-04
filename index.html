@@ -1411,7 +1411,7 @@ document.querySelectorAll('.langbtn').forEach(b => b.addEventListener('click', (
 }));
 applyLang();
 piBoot();
-document.getElementById('verTag').textContent = 'Snake Park Pi v66';
+document.getElementById('verTag').textContent = 'Snake Park Pi v67';
 if (location.hostname !== 'snake-app-pi.pages.dev') {
   document.getElementById('boostPlayBtn').style.display = 'none';
   document.getElementById('payMsg').style.display = 'none';
@@ -1436,7 +1436,11 @@ function onIncompletePaymentFound(payment) {
 }
 async function postJson(path, obj) {
   const r = await fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(obj) });
-  if (!r.ok) throw new Error(path + ' ' + r.status);
+  if (!r.ok) {
+    let detail = '';
+    try { const b = await r.json(); if (b && b.status) detail = ' (pi status ' + b.status + ')'; else if (b && b.error) detail = ' (' + b.error + ')'; } catch (e) {}
+    throw new Error(path + ' ' + r.status + detail);
+  }
   return r.json().catch(() => ({}));
 }
 // ---------------- Always Boost: 0.1 Pi for one game (plus a free test link) ----------------
