@@ -171,7 +171,7 @@
 "use strict";
 // ---------------- world constants ----------------
 const ARENA_R = 2200;            // arena radius (world units)
-const BUILD_V = 70;              // bump together with every publish; the update check below compares against the served page
+const BUILD_V = 71;              // bump together with every publish; the update check below compares against the served page
 const ORB_COUNT = 2600; // food doubled again (2026-11-10)
 const BOT_COUNT = 19; // 20 snakes in total, player included
 const BASE_SPEED = 2.35, BOOST_SPEED = 4.35;
@@ -1378,7 +1378,7 @@ function startGame() {
   spawnWorld(name);
   recordPlay(); // daily usage counting: one record per game start
   if (player) player.alwaysBoost = startBoostMode || TEST_BOOST;
-  if (player) player.graceUntil = performance.now() + 2000; // spawn protection: cannot die for the first 2 s
+  if (player) player.graceUntil = performance.now() + 4000; // spawn protection: cannot die for the first 4 s
   startBoostMode = false; // the unlock lasts for this one game only
   boostBtn.classList.toggle('on', !!(player && player.alwaysBoost));
   bgmStart();
