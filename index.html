@@ -1400,6 +1400,7 @@ document.getElementById('playBtn').addEventListener('click', startGame);
 // player chooses again each time — including the paid Always Boost button.
 function backToTop() {
   overScr.classList.add('hidden');
+  reshowLastErr();
   demoMode = true;
   spawnWorld(T('you')); // backdrop demo behind the start screen, same as at page load
   startScr.classList.remove('hidden');
@@ -1416,8 +1417,9 @@ document.querySelectorAll('.langbtn').forEach(b => b.addEventListener('click', (
   applyLang();
 }));
 applyLang();
+reshowLastErr();
 piBoot();
-document.getElementById('verTag').textContent = 'Snake Park Pi v68';
+document.getElementById('verTag').textContent = 'Snake Park Pi v69';
 if (location.hostname !== 'snake-app-pi.pages.dev') {
   document.getElementById('boostPlayBtn').style.display = 'none';
   document.getElementById('payMsg').style.display = 'none';
@@ -1444,7 +1446,7 @@ async function postJson(path, obj) {
   const r = await fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(obj) });
   if (!r.ok) {
     let detail = '';
-    try { const b = await r.json(); if (b && b.status) detail = ' (pi status ' + b.status + ')'; else if (b && b.error) detail = ' (' + b.error + ')'; } catch (e) {}
+    try { const b = await r.json(); if (b && b.status) detail = ' (pi status ' + b.status + (b.detail ? ': ' + String(b.detail).slice(0, 120) : '') + ')'; else if (b && b.error) detail = ' (' + b.error + ')'; } catch (e) {}
     throw new Error(path + ' ' + r.status + detail);
   }
   return r.json().catch(() => ({}));
@@ -1517,7 +1519,18 @@ async function piBoot() {
 function showErr(msg) {
   const el = document.getElementById('errLine');
   if (el) { el.style.display = 'block'; el.textContent = 'ERR: ' + msg; }
-  try { localStorage.setItem('snakeLastErr', String(msg).slice(0, 200)); } catch (e) {}
+  try { localStorage.setItem('snakeLastErr', String(msg).slice(0, 300)); localStorage.setItem('snakeLastErrAt', String(Date.now())); } catch (e) {}
+}
+function reshowLastErr() { // the wallet sheet covers the game while paying, so re-show a recent payment error after the player comes back
+  try {
+    const at = +(localStorage.getItem('snakeLastErrAt') || 0);
+    const msg = localStorage.getItem('snakeLastErr') || '';
+    if (msg && Date.now() - at < 10 * 60 * 1000) {
+      const el = document.getElementById('errLine');
+      if (el) { el.style.display = 'block'; el.textContent = 'ERR: ' + msg; }
+    }
+    localStorage.removeItem('snakeLastErr'); localStorage.removeItem('snakeLastErrAt');
+  } catch (e) {}
 }
 function forceOverlay() {
   try { document.getElementById('overStats').textContent = T('finalLen') + Math.floor(player.score); } catch (e) {}
