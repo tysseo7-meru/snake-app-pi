@@ -710,10 +710,20 @@ function eatOrbs(s) {
     if (dx * dx + dy * dy < (r + o.r) * (r + o.r)) { s.score += o.val; orbs.splice(i, 1); if (orbs.length < ORB_COUNT) { const p = randInArena(); orbs.push(makeOrb(p.x, p.y)); } }
   }
 }
+function deathDrop(score, orbCount) { // {v, extra}: the first `extra` orbs are worth v+1, the rest v — so the drop total follows T(score): ~26+score up to the cap, then +30*sqrt(overage), diminishing but never decreasing
+  const s = Math.max(0, score | 0);
+  let total = Math.min(26 + s, 700);
+  if (s > 674) total += 30 * Math.sqrt(s - 674);
+  const k = Math.max(1, orbCount);
+  const v = Math.max(1, Math.floor(total / k));
+  return { v, extra: Math.min(k, Math.max(0, Math.round(total) - v * k)) };
+}
 function killSnake(s, byName) {
   s.alive = false;
   const n = Math.min(s.pts.length, 26 + (s.score | 0));
-  for (let i = 0; i < n; i += 2) { const p = s.pts[i]; if (p) orbs.push(makeOrb(p.x + rand(-6, 6), p.y + rand(-6, 6), 2, true)); }
+  const dd = deathDrop(s.score, Math.ceil(n / 2));
+  let j = 0;
+  for (let i = 0; i < n; i += 2) { const p = s.pts[i]; if (p) { orbs.push(makeOrb(p.x + rand(-6, 6), p.y + rand(-6, 6), dd.v + (j < dd.extra ? 1 : 0), true)); j++; } }
   try { feed(s.isPlayer ? T('youDown') : s.name + T('down') + (byName ? T('by') + byName + T('byEnd') : '')); } catch (e) { showErr('feed: ' + (e && e.message)); }
   if (s.isPlayer) {
     try { publishNow(); } catch (e) { showErr('pub: ' + (e && e.message)); }
@@ -1053,7 +1063,9 @@ function startSync() {
                            pts: decodePts(d.pts) });
         if (wasAlive && !r.alive && !r.droppedOrbs) { // they died on their screen: drop their orbs here too
           r.droppedOrbs = true;
-          for (let i = 0; i < r.pts.length; i += 2) orbs.push(makeOrb(r.pts[i].x + rand(-6, 6), r.pts[i].y + rand(-6, 6), 2, true));
+          const dd = deathDrop(r.score, Math.ceil(r.pts.length / 2));
+          let j = 0;
+          for (let i = 0; i < r.pts.length; i += 2) { orbs.push(makeOrb(r.pts[i].x + rand(-6, 6), r.pts[i].y + rand(-6, 6), dd.v + (j < dd.extra ? 1 : 0), true)); j++; }
           feed(r.name + T('down'));
         }
         if (r.alive) r.droppedOrbs = false;
@@ -1399,7 +1411,7 @@ document.querySelectorAll('.langbtn').forEach(b => b.addEventListener('click', (
 }));
 applyLang();
 piBoot();
-document.getElementById('verTag').textContent = 'Snake Park Pi v64';
+document.getElementById('verTag').textContent = 'Snake Park Pi v65';
 if (location.hostname !== 'snake-app-pi.pages.dev') {
   document.getElementById('boostPlayBtn').style.display = 'none';
   document.getElementById('payMsg').style.display = 'none';
