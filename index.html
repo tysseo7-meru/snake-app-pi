@@ -701,7 +701,7 @@ function stepSnake(s, dt) {
     acc += seg;
     if (acc >= trailLen(s)) { pts.length = i + 1; break; }
   }
-  if (pts.length > 700) pts.length = 700;
+  if (pts.length > 1400) pts.length = 1400;
 }
 function eatOrbs(s) {
   const r = radiusOf(s) + 5;
@@ -712,8 +712,8 @@ function eatOrbs(s) {
 }
 function deathDrop(score, orbCount) { // {v, extra}: the first `extra` orbs are worth v+1, the rest v — so the drop total follows T(score): ~26+score up to the cap, then +30*sqrt(overage), diminishing but never decreasing
   const s = Math.max(0, score | 0);
-  let total = Math.min(26 + s, 700);
-  if (s > 674) total += 30 * Math.sqrt(s - 674);
+  let total = Math.min(26 + s, 1400);
+  if (s > 1374) total += 30 * Math.sqrt(s - 1374);
   const k = Math.max(1, orbCount);
   const v = Math.max(1, Math.floor(total / k));
   return { v, extra: Math.min(k, Math.max(0, Math.round(total) - v * k)) };
@@ -1411,7 +1411,7 @@ document.querySelectorAll('.langbtn').forEach(b => b.addEventListener('click', (
 }));
 applyLang();
 piBoot();
-document.getElementById('verTag').textContent = 'Snake Park Pi v65';
+document.getElementById('verTag').textContent = 'Snake Park Pi v66';
 if (location.hostname !== 'snake-app-pi.pages.dev') {
   document.getElementById('boostPlayBtn').style.display = 'none';
   document.getElementById('payMsg').style.display = 'none';
