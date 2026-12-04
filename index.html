@@ -586,7 +586,7 @@ function seedOrbs() { orbs = []; for (let i = 0; i < ORB_COUNT; i++) { const p =
 
 function makeSnake(name, color, isPlayer, sx, sy) {
   const a = rand(0, Math.PI * 2);
-  const s = { name, color, sk: null, isPlayer: !!isPlayer, alive: true,
+  const s = { name, color, sk: null, isPlayer: !!isPlayer, alive: true, graceUntil: 0,
               x: sx, y: sy, ang: a, targetAng: a,
               score: isPlayer ? 12 : 14 + Math.random() * 50, pts: [], boost: false, alwaysBoost: false, aiT: 0, aiMode: 'eat', aiTx: 0, aiTy: 0 };
   for (let i = 0; i < 12; i++) s.pts.push({ x: sx - Math.cos(a) * i * SEG, y: sy - Math.sin(a) * i * SEG });
@@ -600,6 +600,9 @@ function spawnWorld(playerName) {
   const pp = randInArena(500);
   if (skinEquipped >= 0 && skinIsOwned(skinEquipped)) { const spec = skinSpec(skinEquipped); player = makeSnake(playerName || 'あなた', spec.color, true, pp.x, pp.y); player.sk = skinEquipped; }
   else player = makeSnake(playerName || 'あなた', COLORS[(Math.random() * COLORS.length) | 0], true, pp.x, pp.y);
+  const ca = Math.atan2(-pp.y, -pp.x); // start out heading for the arena centre, never straight at a wall
+  player.ang = player.targetAng = ca;
+  player.pts = player.pts.map((_, i) => ({ x: pp.x - Math.cos(ca) * i * SEG, y: pp.y - Math.sin(ca) * i * SEG }));
   snakes.push(player);
   for (let i = 0; i < BOT_COUNT; i++) {
     const p = randInArena(300);
@@ -740,6 +743,7 @@ function killSnake(s, byName) {
 function checkDeaths() {
   for (const s of snakes) {
     if (!s.alive) continue;
+    if (s.isPlayer && s.graceUntil && performance.now() < s.graceUntil) continue; // spawn protection
     if (Math.hypot(s.x, s.y) > ARENA_R - radiusOf(s) * 0.4) { killSnake(s); continue; }
     for (const o of snakes) {
       if (!o.alive || o === s) continue; // your own body never kills you (pass-through)
@@ -1133,6 +1137,7 @@ function stepRemotes(dt) {
 }
 function checkRemoteDeaths() {
   if (!player || !player.alive) return;
+  if (player.graceUntil && performance.now() < player.graceUntil) return; // spawn protection
   for (const r of remotes.values()) {
     if (!r.alive) continue;
     const rr = radiusOf(r) * 0.92;
@@ -1372,6 +1377,7 @@ function startGame() {
   spawnWorld(name);
   recordPlay(); // daily usage counting: one record per game start
   if (player) player.alwaysBoost = startBoostMode || TEST_BOOST;
+  if (player) player.graceUntil = performance.now() + 2000; // spawn protection: cannot die for the first 2 s
   startBoostMode = false; // the unlock lasts for this one game only
   boostBtn.classList.toggle('on', !!(player && player.alwaysBoost));
   bgmStart();
@@ -1411,7 +1417,7 @@ document.querySelectorAll('.langbtn').forEach(b => b.addEventListener('click', (
 }));
 applyLang();
 piBoot();
-document.getElementById('verTag').textContent = 'Snake Park Pi v67';
+document.getElementById('verTag').textContent = 'Snake Park Pi v68';
 if (location.hostname !== 'snake-app-pi.pages.dev') {
   document.getElementById('boostPlayBtn').style.display = 'none';
   document.getElementById('payMsg').style.display = 'none';
