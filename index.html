@@ -171,6 +171,7 @@
 "use strict";
 // ---------------- world constants ----------------
 const ARENA_R = 2200;            // arena radius (world units)
+const BUILD_V = 70;              // bump together with every publish; the update check below compares against the served page
 const ORB_COUNT = 2600; // food doubled again (2026-11-10)
 const BOT_COUNT = 19; // 20 snakes in total, player included
 const BASE_SPEED = 2.35, BOOST_SPEED = 4.35;
@@ -1401,6 +1402,7 @@ document.getElementById('playBtn').addEventListener('click', startGame);
 function backToTop() {
   overScr.classList.add('hidden');
   reshowLastErr();
+  checkForUpdate();
   demoMode = true;
   spawnWorld(T('you')); // backdrop demo behind the start screen, same as at page load
   startScr.classList.remove('hidden');
@@ -1419,7 +1421,23 @@ document.querySelectorAll('.langbtn').forEach(b => b.addEventListener('click', (
 applyLang();
 reshowLastErr();
 piBoot();
-document.getElementById('verTag').textContent = 'Snake Park Pi v69';
+document.getElementById('verTag').textContent = 'Snake Park Pi v' + BUILD_V;
+let updateCheckedAt = 0;
+async function checkForUpdate() { // a page left open in Pi Browser never picks up a new build by itself: check on return to the top screen and reload if newer (never mid-game)
+  const now = Date.now();
+  if (now - updateCheckedAt < 60000) return;
+  updateCheckedAt = now;
+  try {
+    const r = await fetch(location.pathname + '?uv=' + now, { cache: 'no-store' });
+    if (!r.ok) return;
+    const t = await r.text();
+    const m = t.match(/BUILD_V = (\d+)/);
+    if (m && +m[1] !== BUILD_V) location.reload();
+  } catch (e) {}
+}
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden && !document.getElementById('startScr').classList.contains('hidden')) checkForUpdate();
+});
 if (location.hostname !== 'snake-app-pi.pages.dev') {
   document.getElementById('boostPlayBtn').style.display = 'none';
   document.getElementById('payMsg').style.display = 'none';
