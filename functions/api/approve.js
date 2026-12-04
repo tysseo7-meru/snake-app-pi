@@ -7,16 +7,21 @@ export async function onRequestPost({ request, env }) {
     if (!paymentId) return json({ error: 'paymentId required' }, 400);
     const url = 'https://api.minepi.com/v2/payments/' + encodeURIComponent(paymentId) + '/approve';
     const headers = { 'Authorization': 'Key ' + env.PI_NETWORK_API_KEY };
-    let res = await fetch(url, { method: 'POST', headers });
-    if (!res.ok) { // one retry: a transient Pi-side failure should not kill the payment
-      const firstStatus = res.status;
-      const firstBody = (await res.text().catch(() => '')).slice(0, 200);
-      await new Promise(r => setTimeout(r, 800));
-      res = await fetch(url, { method: 'POST', headers });
-      if (!res.ok) {
-        const body = (await res.text().catch(() => '')).slice(0, 200);
-        return json({ error: 'pi approve failed', status: res.status, detail: body || firstBody, firstStatus }, 502);
-      }
+    const attempt = async () => {
+      const res = await fetch(url, { method: 'POST', headers });
+      if (res.ok) return { ok: true };
+      const body = (await res.text().catch(() => '')).slice(0, 300);
+      // The Pi SDK can fire the approval callback twice for one payment; the
+      // second call gets "already_approved", which is success, not an error.
+      if (body.includes('already_approved')) return { ok: true, note: 'already_approved' };
+      return { ok: false, status: res.status, body };
+    };
+    let r = await attempt();
+    if (!r.ok) { // one retry: a transient Pi-side failure should not kill the payment
+      const first = r;
+      await new Promise(x => setTimeout(x, 800));
+      r = await attempt();
+      if (!r.ok) return json({ error: 'pi approve failed', status: r.status, detail: r.body || first.body, firstStatus: first.status }, 502);
     }
     return json({ ok: true });
   } catch (e) {
