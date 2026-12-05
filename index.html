@@ -172,7 +172,7 @@
 "use strict";
 // ---------------- world constants ----------------
 const ARENA_R = 2200;            // arena radius (world units)
-const BUILD_V = 76;              // bump together with every publish; the update check below compares against the served page
+const BUILD_V = 77;              // bump together with every publish; the update check below compares against the served page
 const ORB_COUNT = 2600; // food doubled again (2026-11-10)
 const BOT_COUNT = 19; // 20 snakes in total, player included
 const BASE_SPEED = 2.35, BOOST_SPEED = 4.35;
@@ -1471,6 +1471,7 @@ async function checkForUpdate() { // a page left open in Pi Browser never picks 
 document.addEventListener('visibilitychange', () => {
   if (!document.hidden && !document.getElementById('startScr').classList.contains('hidden')) checkForUpdate();
 });
+setTimeout(() => { if (!document.getElementById('startScr').classList.contains('hidden')) checkForUpdate(); }, 3000); // also check once shortly after load: a stale cached page must not sit on the top screen forever
 if (location.hostname !== 'snake-app-pi.pages.dev') {
   document.getElementById('boostPlayBtn').style.display = 'none';
   document.getElementById('payMsg').style.display = 'none';
