@@ -172,7 +172,7 @@
 "use strict";
 // ---------------- world constants ----------------
 const ARENA_R = 2200;            // arena radius (world units)
-const BUILD_V = 74;              // bump together with every publish; the update check below compares against the served page
+const BUILD_V = 75;              // bump together with every publish; the update check below compares against the served page
 const ORB_COUNT = 2600; // food doubled again (2026-11-10)
 const BOT_COUNT = 19; // 20 snakes in total, player included
 const BASE_SPEED = 2.35, BOOST_SPEED = 4.35;
@@ -1363,12 +1363,24 @@ const TEST_BOOST = new URLSearchParams(location.search).get('testboost') === '1'
 // Daily usage counting (GA cannot see Pi Browser play): one record per game
 // start in the snakePlays collection — JST date, player key, name, country.
 // Daily players = distinct player keys for that date; plays = record count.
+// Per-game final score (2026-12-05): the same record gets the score written
+// in at game over (field s), so no extra record is created.
+let lastPlayRef = null; // Promise<DocumentReference> for this game's snakePlays record
 function recordPlay() {
   try {
     if (!fbDb || !myId) return;
     const d = new Date(Date.now() + 9 * 3600 * 1000).toISOString().slice(0, 10); // JST date
     const p = (typeof piUser !== 'undefined' && piUser && piUser.username) ? 'pi:' + piUser.username : myId;
-    fbDb.collection('snakePlays').add({ p, n: String((player && player.name) || '').slice(0, 24), d, t: Date.now(), c: myCountry || '', ip: myIp || '' }).catch(() => {});
+    lastPlayRef = fbDb.collection('snakePlays').add({ p, n: String((player && player.name) || '').slice(0, 24), d, t: Date.now(), c: myCountry || '', ip: myIp || '' });
+    lastPlayRef.catch(() => {});
+  } catch (e) {}
+}
+function recordFinalScore() {
+  try {
+    if (!lastPlayRef || !player) return;
+    const s = Math.floor(player.score); // capture now: player is replaced by the demo snake afterwards
+    const pr = lastPlayRef; lastPlayRef = null;
+    pr.then(ref => { try { ref.update({ s }).catch(() => {}); } catch (e) {} }).catch(() => {});
   } catch (e) {}
 }
 function startGame() {
@@ -1395,6 +1407,7 @@ function gameOver() {
   document.getElementById('overStats').textContent = T('finalLen') + Math.floor(player.score);
   setTimeout(() => overScr.classList.remove('hidden'), 650); // show the screen first: scoring must never block it
   try { recordHighScore(); } catch (e) {}
+  try { recordFinalScore(); } catch (e) {}
   try { awardTickets(Math.floor(player.score)); } catch (e) {}
   try { submitScore(); renderGlobalScores(); } catch (e) {}
 }
