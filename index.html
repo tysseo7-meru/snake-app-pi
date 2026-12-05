@@ -153,6 +153,7 @@
   <div style="text-align:center;margin-bottom:10px">
     <button id="skinTabOwned" class="skintab">着せ替え</button>
     <button id="skinTabAll" class="skintab">手に入れる</button>
+    <button id="skinOrder" class="skintab">古い順</button>
     <button id="skinClose" class="skintab">閉じる</button>
   </div>
   <div id="skinGrid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px;max-width:640px;margin:0 auto"></div>
@@ -172,7 +173,7 @@
 "use strict";
 // ---------------- world constants ----------------
 const ARENA_R = 2200;            // arena radius (world units)
-const BUILD_V = 77;              // bump together with every publish; the update check below compares against the served page
+const BUILD_V = 78;              // bump together with every publish; the update check below compares against the served page
 const ORB_COUNT = 2600; // food doubled again (2026-11-10)
 const BOT_COUNT = 19; // 20 snakes in total, player included
 const BASE_SPEED = 2.35, BOOST_SPEED = 4.35;
@@ -428,6 +429,7 @@ function saveSkins() {
 }
 function loadSkinsLocal() {
   try { const d = JSON.parse(localStorage.getItem('snakeSkinsV1') || 'null'); if (d) { if (typeof d.eq === 'number') skinEquipped = d.eq; for (const x of (d.owned || [])) ticketSkins.add(x); if (typeof d.bal === 'number' && d.bal > ticketBal) ticketBal = d.bal; } } catch (e) {}
+  try { const o = localStorage.getItem('snakeSkinOrder'); if (o === 'new' || o === 'old') skinOrder = o; } catch (e) {}
   myBestEver = Math.max(myBestEver, localBest());
 }
 function loadSkinRemote() {
@@ -469,7 +471,7 @@ function skinName(id) {
   return LANG === 'ja' ? base + pat : base + ' ' + pat;
 }
 // ---------------- pattern picker: dress-up page + ticket page ----------------
-let skinTab = 'owned', skinShown = 60, skinArmId = -2;
+let skinTab = 'owned', skinShown = 60, skinArmId = -2, skinOrder = 'old'; // skinOrder: 'old' = ID order, 'new' = newest first (kept in localStorage)
 function updateSkinBtn() { const b = document.getElementById('skinBtn'); if (b) b.textContent = T('skBtn') + (skinEquipped >= 0 ? '：' + skinName(skinEquipped) : ''); }
 function openSkins() { loadSkinsLocal(); skinTab = 'owned'; skinShown = 60; skinArmId = -2; renderSkins(); document.getElementById('skinScr').classList.remove('hidden'); }
 function closeSkins() { document.getElementById('skinScr').classList.add('hidden'); }
@@ -485,6 +487,7 @@ function renderSkins() {
     : T('skShopInfo').replace('{bal}', ticketBal) + '（' + T('skTicketHint').replace('{step}', SKIN_TICKET_STEP.toLocaleString('en-US')) + '）';
   document.getElementById('skinTabOwned').classList.toggle('sel', skinTab === 'owned');
   document.getElementById('skinTabAll').classList.toggle('sel', skinTab === 'shop');
+  document.getElementById('skinOrder').textContent = T(skinOrder === 'new' ? 'skOrderNew' : 'skOrderOld');
   const grid = document.getElementById('skinGrid'); grid.innerHTML = '';
   let ids = [];
   if (skinTab === 'owned') { ids.push(-1); for (let i = 0; i < SKIN_TOTAL; i++) if (skinIsOwned(i)) ids.push(i); }
@@ -497,6 +500,10 @@ function renderSkins() {
       if (seen.has(key)) continue;
       seen.add(key); ids.push(i);
     }
+  }
+  if (skinOrder === 'new') { // newest first: reverse, keeping Random (-1) at the front of the owned tab
+    const head = (skinTab === 'owned' && ids[0] === -1) ? [ids[0]] : [];
+    ids = head.concat(ids.slice(head.length).reverse());
   }
   for (const id of ids.slice(0, skinShown)) {
     const cell = document.createElement('div'); cell.className = 'skincell';
@@ -523,6 +530,7 @@ document.getElementById('skinBtn').addEventListener('click', openSkins);
 document.getElementById('skinClose').addEventListener('click', closeSkins);
 document.getElementById('skinTabOwned').addEventListener('click', () => { skinTab = 'owned'; skinShown = 60; skinArmId = -2; renderSkins(); });
 document.getElementById('skinTabAll').addEventListener('click', () => { skinTab = 'shop'; skinShown = 60; skinArmId = -2; renderSkins(); });
+document.getElementById('skinOrder').addEventListener('click', () => { skinOrder = skinOrder === 'new' ? 'old' : 'new'; try { localStorage.setItem('snakeSkinOrder', skinOrder); } catch (e) {} skinShown = 60; renderSkins(); });
 document.getElementById('skinMore').addEventListener('click', () => { skinShown += 60; renderSkins(); });
 loadSkinsLocal();
 // faint hexagon tile for the lake surface (seamless: 192x168 = 4x48 x 4x42 grid)
@@ -543,7 +551,7 @@ try { LANG = localStorage.getItem('snakeLang') || 'en'; } catch (e) {}
 const STR = {
   ja: { title: 'Snake Park', desc: '光る粒を食べて長くなろう。他の蛇の体に頭が当たると負け。逆に、自分の体に当てさせれば相手が粒になって食べられる。押している間はブースト（速くなる代わりに少しずつ短くなる）。',
         ph: '名前（例：アキラ）', play: 'あそぶ', how: 'PC：マウスで向き、押している間ブースト／ スマホ：触れた所からドラッグで向き（スティック操作）、右下ボタン長押しでブースト。横画面でも遊べます',
-        len: '長さ', rank: '順位', board: 'ランキング', boost: 'ブースト', over: 'ゲームオーバー', again: 'トップ画面へ', priv: 'プライバシーポリシー', tos: '利用規約', skBtn: '模様をえらぶ', skTitle: 'ヘビの模様', skTabOwned: '着せ替え', skTabAll: '手に入れる', skClose: '閉じる', skMore: 'もっと見る', skEquip: 'つける', skEquipped: '使用中', skRandom: 'ランダム', skInfo: 'ベスト {best}点／チケット {bal}枚', skShopInfo: 'チケット {bal}枚', skTicketHint: 'ゲームで{step}点ごとにチケット1枚もらえます', skGot: 'チケット{n}枚ゲット！', skGet: 'チケット1枚で手に入れる', skGetConfirm: 'チケット1枚を使う', skNoTicket: 'チケットがありません',
+        len: '長さ', rank: '順位', board: 'ランキング', boost: 'ブースト', over: 'ゲームオーバー', again: 'トップ画面へ', priv: 'プライバシーポリシー', tos: '利用規約', skBtn: '模様をえらぶ', skTitle: 'ヘビの模様', skTabOwned: '着せ替え', skTabAll: '手に入れる', skOrderOld: '古い順', skOrderNew: '新しい順', skClose: '閉じる', skMore: 'もっと見る', skEquip: 'つける', skEquipped: '使用中', skRandom: 'ランダム', skInfo: 'ベスト {best}点／チケット {bal}枚', skShopInfo: 'チケット {bal}枚', skTicketHint: 'ゲームで{step}点ごとにチケット1枚もらえます', skGot: 'チケット{n}枚ゲット！', skGet: 'チケット1枚で手に入れる', skGetConfirm: 'チケット1枚を使う', skNoTicket: 'チケットがありません',
         finalLen: '最終の長さ： ', you: 'あなた', youDown: 'あなたは倒れた…', down: ' が倒れた', by: '（', byEnd: '）',
         bgmOn: 'BGM：オン', bgmOff: 'BGM：オフ', online: 'オンライン', hs: 'ハイスコア', hsAll: 'みんなのハイスコア',
         piStep1: 'Piに接続しています…', piStep2: 'Piでサインインしています…', piStep3: '確認しています…',
@@ -553,7 +561,7 @@ const STR = {
         payWait: '支払いの手続き中です…', payNg: '支払いが完了しませんでした。' },
   en: { title: 'Snake Park', desc: 'Eat the glowing orbs to grow longer. If your head touches another snake\'s body, you lose. Make others crash into you and eat the orbs they drop. Hold to boost (faster, but you slowly shrink).',
         ph: 'Name (e.g. Alex)', play: 'Play', how: 'PC: steer with the mouse, hold to boost / Phone: drag anywhere to steer (joystick), hold the button to boost. Landscape works too',
-        len: 'Length', rank: 'Rank', board: 'Ranking', boost: 'BOOST', over: 'Game Over', again: 'Back to top', priv: 'Privacy Policy', tos: 'Terms of Service', skBtn: 'Choose pattern', skTitle: 'Snake patterns', skTabOwned: 'Dress up', skTabAll: 'Get patterns', skClose: 'Close', skMore: 'Show more', skEquip: 'Use', skEquipped: 'In use', skRandom: 'Random', skInfo: 'Best {best} / tickets: {bal}', skShopInfo: 'Tickets: {bal}', skTicketHint: 'Earn 1 ticket per {step} points in a game', skGot: 'You got {n} ticket(s)!', skGet: 'Get for 1 ticket', skGetConfirm: 'Use 1 ticket', skNoTicket: 'No tickets',
+        len: 'Length', rank: 'Rank', board: 'Ranking', boost: 'BOOST', over: 'Game Over', again: 'Back to top', priv: 'Privacy Policy', tos: 'Terms of Service', skBtn: 'Choose pattern', skTitle: 'Snake patterns', skTabOwned: 'Dress up', skTabAll: 'Get patterns', skOrderOld: 'Oldest first', skOrderNew: 'Newest first', skClose: 'Close', skMore: 'Show more', skEquip: 'Use', skEquipped: 'In use', skRandom: 'Random', skInfo: 'Best {best} / tickets: {bal}', skShopInfo: 'Tickets: {bal}', skTicketHint: 'Earn 1 ticket per {step} points in a game', skGot: 'You got {n} ticket(s)!', skGet: 'Get for 1 ticket', skGetConfirm: 'Use 1 ticket', skNoTicket: 'No tickets',
         finalLen: 'Final length: ', you: 'You', youDown: 'You went down…', down: ' went down', by: ' (by ', byEnd: ')',
         bgmOn: 'BGM: On', bgmOff: 'BGM: Off', online: 'Online', hs: 'High Scores', hsAll: "Everyone's High Scores",
         piStep1: 'Connecting to Pi…', piStep2: 'Signing in with Pi…', piStep3: 'Verifying…',
@@ -575,7 +583,7 @@ function applyLang() {
   set('lenLabel', T('len')); set('rankLabel', T('rank')); set('boardTitle', T('board'));
   set('boostBtn', T('boost')); set('overTxt', T('over')); set('againBtn', T('again')); set('hsTitle', T('hs'));
   set('privLink', T('priv')); set('tosLink', T('tos'));
-  set('skinTitle', T('skTitle')); set('skinTabOwned', T('skTabOwned')); set('skinTabAll', T('skTabAll')); set('skinClose', T('skClose')); set('skinMore', T('skMore')); updateSkinBtn();
+  set('skinTitle', T('skTitle')); set('skinTabOwned', T('skTabOwned')); set('skinTabAll', T('skTabAll')); set('skinOrder', T(skinOrder === 'new' ? 'skOrderNew' : 'skOrderOld')); set('skinClose', T('skClose')); set('skinMore', T('skMore')); updateSkinBtn();
   const ni = document.getElementById('nameIn'); if (ni) ni.placeholder = T('ph');
   document.querySelectorAll('.langbtn').forEach(b => b.classList.toggle('sel', b.dataset.lang === LANG));
   refreshBgmBtns();
