@@ -173,7 +173,7 @@
 "use strict";
 // ---------------- world constants ----------------
 const ARENA_R = 2200;            // arena radius (world units)
-const BUILD_V = 81;              // bump together with every publish; the update check below compares against the served page
+const BUILD_V = 82;              // bump together with every publish; the update check below compares against the served page
 const ORB_COUNT = 2600; // food doubled again (2026-11-10)
 const BOT_COUNT = 19; // 20 snakes in total, player included
 const BASE_SPEED = 2.35, BOOST_SPEED = 4.35;
@@ -441,15 +441,16 @@ function saveSkins() {
   saveSkinsLocal();
   if (fbDb) { try { fbDb.collection('snakeSkins').doc(scoreDocId()).set({ owned: [...ticketSkins], eq: skinEquipped, bal: ticketBal, u: Date.now() }, { merge: true }).catch(() => {}); } catch (e) {} }
 }
-function skinOrderStorageKey() { return 'snakeSkinOrder:' + scoreDocId(); } // per Pi user (device id only when signed out)
+const SKIN_ORDER_RESET = '20261206'; // display-order reset: ignore every order saved before this marker
+function skinOrderStorageKey() { return 'snakeSkinOrder:r' + SKIN_ORDER_RESET + ':' + scoreDocId(); } // per Pi user (device id only when signed out)
 function loadSkinOrderLocal() {
   skinOrder = 'old';
   try {
-    let o = localStorage.getItem(skinOrderStorageKey());
-    if (o !== 'new' && o !== 'old') { // one-time migration from the old device-shared key, then remove it
-      const legacy = localStorage.getItem('snakeSkinOrder');
-      if (legacy === 'new' || legacy === 'old') { o = legacy; localStorage.setItem(skinOrderStorageKey(), o); localStorage.removeItem('snakeSkinOrder'); }
+    for (let i = localStorage.length - 1; i >= 0; i--) { // drop pre-reset keys, keep other users' post-reset keys
+      const k = localStorage.key(i);
+      if (k === 'snakeSkinOrder' || (k && k.startsWith('snakeSkinOrder:') && !k.startsWith('snakeSkinOrder:r' + SKIN_ORDER_RESET + ':'))) localStorage.removeItem(k);
     }
+    const o = localStorage.getItem(skinOrderStorageKey());
     if (o === 'new' || o === 'old') skinOrder = o;
   } catch (e) {}
 }
@@ -469,7 +470,7 @@ function loadSkinRemote() {
       for (const x of (d.owned || [])) ticketSkins.add(x);
       if (skinEquipped < 0 && typeof d.eq === 'number') skinEquipped = d.eq;
       if (typeof d.bal === 'number' && d.bal > ticketBal) ticketBal = d.bal;
-      if (d.order === 'new' || d.order === 'old') { skinOrder = d.order; saveSkinOrderLocal(); }
+      if (d.orderReset === SKIN_ORDER_RESET && (d.order === 'new' || d.order === 'old')) { skinOrder = d.order; saveSkinOrderLocal(); }
       saveSkinsLocal(); updateSkinBtn();
       if (!document.getElementById('skinScr').classList.contains('hidden')) renderSkins();
     }).catch(() => {});
@@ -564,7 +565,7 @@ document.getElementById('skinTabAll').addEventListener('click', () => { skinTab 
 document.getElementById('skinOrder').addEventListener('click', () => {
   skinOrder = skinOrder === 'new' ? 'old' : 'new';
   saveSkinOrderLocal();
-  if (fbDb) { try { fbDb.collection('snakeSkins').doc(scoreDocId()).set({ order: skinOrder, u: Date.now() }, { merge: true }).catch(() => {}); } catch (e) {} }
+  if (fbDb) { try { fbDb.collection('snakeSkins').doc(scoreDocId()).set({ order: skinOrder, orderReset: SKIN_ORDER_RESET, u: Date.now() }, { merge: true }).catch(() => {}); } catch (e) {} }
   skinShown = 60; renderSkins();
 });
 document.getElementById('skinMore').addEventListener('click', () => { skinShown += 60; renderSkins(); });
