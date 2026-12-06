@@ -173,7 +173,7 @@
 "use strict";
 // ---------------- world constants ----------------
 const ARENA_R = 2200;            // arena radius (world units)
-const BUILD_V = 91;              // bump together with every publish; the update check below compares against the served page
+const BUILD_V = 92;              // bump together with every publish; the update check below compares against the served page
 const ORB_COUNT = 2600; // food doubled again (2026-11-10)
 const BOT_COUNT = 19; // 20 snakes in total, player included
 const BASE_SPEED = 2.35, BOOST_SPEED = 4.35;
@@ -316,8 +316,15 @@ function buildSprites(color, spec) {
       const star = (g) => {
         const cx = 57, cy = 48, pts = [], ROT = 45 * Math.PI / 180; // mirrored star turned 30deg more to the right; sized/placed so the whole star fits inside the bead (offset 9 + radius 38 = 47)
         for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5 + ROT, rad = i % 2 === 0 ? 38 : 18; pts.push([cx + Math.cos(a) * rad, cy + Math.sin(a) * rad]); }
+        // faceted shading for a 3D look (no divider lines: facets are filled only,
+        // each stroked in its own colour just to hide hairline seams)
+        const FACET = ['#f7b733', '#ffec4d', '#ffe94a', '#f2a81d', '#ffd83d', '#e8930c', '#f2a81d', '#ffdf3d', '#f5b921', '#ffe94a'];
+        for (let i = 0; i < 10; i++) {
+          const [x1, y1] = pts[i], [x2, y2] = pts[(i + 1) % 10];
+          g.beginPath(); g.moveTo(cx, cy); g.lineTo(x1, y1); g.lineTo(x2, y2); g.closePath();
+          g.fillStyle = FACET[i]; g.fill(); g.strokeStyle = FACET[i]; g.lineWidth = 1; g.stroke();
+        }
         g.beginPath(); pts.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath();
-        g.fillStyle = '#ffd400'; g.fill();
         g.strokeStyle = '#000'; g.lineWidth = 2.6; g.stroke();
       };
       dir = true; rot = Math.PI;
