@@ -173,7 +173,7 @@
 "use strict";
 // ---------------- world constants ----------------
 const ARENA_R = 2200;            // arena radius (world units)
-const BUILD_V = 86;              // bump together with every publish; the update check below compares against the served page
+const BUILD_V = 87;              // bump together with every publish; the update check below compares against the served page
 const ORB_COUNT = 2600; // food doubled again (2026-11-10)
 const BOT_COUNT = 19; // 20 snakes in total, player included
 const BASE_SPEED = 2.35, BOOST_SPEED = 4.35;
@@ -310,16 +310,18 @@ function buildSprites(color, spec) {
           g.beginPath(); g.moveTo(x, y); g.lineTo(x + s / 2, y + s); g.lineTo(x - s / 2, y + s); g.closePath(); g.fill(); } };
       list = [beadCanvas(color, 1, tri), beadCanvas(spec.color2 || '#e8722a', 1, tri)];
       break; }
-    case 'sukkaran': { // すっからん: plain black beads; a yellow star is overlaid on the front side of every star bead in drawSnake (skin.mark)
-      list = [beadCanvas(color, 1), beadCanvas(color, 1)];
-      const mc = document.createElement('canvas'); mc.width = mc.height = 96;
-      const mg = mc.getContext('2d');
-      const pts = [];
-      for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, rad = i % 2 === 0 ? 32 : 16; pts.push([48 + Math.cos(a) * rad, 48 + Math.sin(a) * rad]); }
-      mg.beginPath(); pts.forEach(([x, y], i) => i ? mg.lineTo(x, y) : mg.moveTo(x, y)); mg.closePath();
-      mg.fillStyle = '#ffd400'; mg.fill();
-      mg.strokeStyle = '#000'; mg.lineWidth = 3; mg.stroke();
-      mark = mc;
+    case 'sukkaran': { // すっからん: black bead with a big solid star in its left half + a plain black bead, alternating.
+      // dir+rot=PI turns the star side to the front (travel direction): the head's
+      // star shows fully, while later star beads are hidden behind the bead ahead.
+      const star = (g) => {
+        const cx = 22, cy = 48, pts = [];
+        for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, rad = i % 2 === 0 ? 26 : 13; pts.push([cx + Math.cos(a) * rad, cy + Math.sin(a) * rad]); }
+        g.beginPath(); pts.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath();
+        g.fillStyle = '#ffd400'; g.fill();
+        g.strokeStyle = '#000'; g.lineWidth = 2.6; g.stroke();
+      };
+      dir = true; rot = Math.PI;
+      list = [beadCanvas(color, 1, star), beadCanvas(color, 1)];
       break; }
     default:
       list = [beadCanvas(color, 1), beadCanvas(color, 0.88)];
