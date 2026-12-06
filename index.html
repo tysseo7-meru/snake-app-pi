@@ -173,7 +173,7 @@
 "use strict";
 // ---------------- world constants ----------------
 const ARENA_R = 2200;            // arena radius (world units)
-const BUILD_V = 84;              // bump together with every publish; the update check below compares against the served page
+const BUILD_V = 85;              // bump together with every publish; the update check below compares against the served page
 const ORB_COUNT = 2600; // food doubled again (2026-11-10)
 const BOT_COUNT = 19; // 20 snakes in total, player included
 const BASE_SPEED = 2.35, BOOST_SPEED = 4.35;
@@ -843,7 +843,8 @@ function drawSnake(s, camX, camY, zoom) {
   // body: patterned bead segments stamped along the trail, tail first.
   // Directional patterns (stripe / tiger / scales) rotate with the body.
   const n = s.pts.length;
-  let seg = 0, lastAng = s.ang || 0, lx = 1e9, ly = 1e9;
+  let lastAng = s.ang || 0, lx = 1e9, ly = 1e9;
+  const stamps = []; // collected tail-first, drawn in the same order below
   for (let i = n - 1; i >= 0; i -= 2) {
     const p = s.pts[i];
     const x = (p.x - camX) * zoom + W / 2, y = (p.y - camY) * zoom + H / 2;
@@ -854,19 +855,28 @@ function drawSnake(s, camX, camY, zoom) {
     // skip any stamp that would land almost on top of the previous one.
     const ddx = x - lx, ddy = y - ly;
     if (ddx * ddx + ddy * ddy < (rr * 0.85) * (rr * 0.85)) continue;
-    lx = x; ly = y; seg++;
-    const spr = sp[seg % sp.length];
-    ctx.globalAlpha = alpha;
+    lx = x; ly = y;
     if (skin.dir) {
       const q = s.pts[Math.max(0, i - 2)];
       const dx = q.x - p.x, dy = q.y - p.y;
       if (dx * dx + dy * dy > 0.01) lastAng = Math.atan2(dy, dx);
-      const ca = Math.cos(lastAng), sa = Math.sin(lastAng);
-      ctx.setTransform(DPR * ca, DPR * sa, -DPR * sa, DPR * ca, DPR * x, DPR * y);
-      ctx.drawImage(spr, -rr, -rr, rr * 2, rr * 2);
+    }
+    stamps.push({ x, y, rr, ang: lastAng });
+  }
+  // Sprite choice is anchored at the HEAD: the head disc is sp[0], the body
+  // bead right behind it is sp[1], then sp[2], sp[0], ... So the pattern
+  // order from the head never flips when the snake grows or shortens.
+  for (let j = 0; j < stamps.length; j++) {
+    const st = stamps[j];
+    const spr = sp[(1 + (stamps.length - 1 - j)) % sp.length];
+    ctx.globalAlpha = alpha;
+    if (skin.dir) {
+      const ca = Math.cos(st.ang), sa = Math.sin(st.ang);
+      ctx.setTransform(DPR * ca, DPR * sa, -DPR * sa, DPR * ca, DPR * st.x, DPR * st.y);
+      ctx.drawImage(spr, -st.rr, -st.rr, st.rr * 2, st.rr * 2);
       ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
     } else {
-      ctx.drawImage(spr, x - rr, y - rr, rr * 2, rr * 2);
+      ctx.drawImage(spr, st.x - st.rr, st.y - st.rr, st.rr * 2, st.rr * 2);
     }
   }
   ctx.globalAlpha = 1;
