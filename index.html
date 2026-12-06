@@ -173,7 +173,7 @@
 "use strict";
 // ---------------- world constants ----------------
 const ARENA_R = 2200;            // arena radius (world units)
-const BUILD_V = 85;              // bump together with every publish; the update check below compares against the served page
+const BUILD_V = 86;              // bump together with every publish; the update check below compares against the served page
 const ORB_COUNT = 2600; // food doubled again (2026-11-10)
 const BOT_COUNT = 19; // 20 snakes in total, player included
 const BASE_SPEED = 2.35, BOOST_SPEED = 4.35;
@@ -244,7 +244,7 @@ function beadCanvas(color, dark, decorate) {
 }
 function buildSprites(color, spec) {
   const A = spec.accent || '#222222';
-  let list, dir = false;
+  let list, dir = false, rot = 0, mark = null;
   switch (spec.pat) {
     case 'bands': case 'twotone':
       list = [beadCanvas(color, 1), beadCanvas(A, 1)];
@@ -310,20 +310,21 @@ function buildSprites(color, spec) {
           g.beginPath(); g.moveTo(x, y); g.lineTo(x + s / 2, y + s); g.lineTo(x - s / 2, y + s); g.closePath(); g.fill(); } };
       list = [beadCanvas(color, 1, tri), beadCanvas(spec.color2 || '#e8722a', 1, tri)];
       break; }
-    case 'sukkaran': { // すっからん: black bead with a yellow star in its left half + a plain black bead, alternating
-      const star = (g) => {
-        const cx = 24, cy = 48, pts = [];
-        for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, rad = i % 2 === 0 ? 21 : 11; pts.push([cx + Math.cos(a) * rad, cy + Math.sin(a) * rad]); }
-        g.beginPath(); pts.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath();
-        g.fillStyle = '#ffd400'; g.fill();
-        g.strokeStyle = '#000'; g.lineWidth = 2.4; g.stroke();
-      };
-      list = [beadCanvas(color, 1, star), beadCanvas(color, 1)];
+    case 'sukkaran': { // すっからん: plain black beads; a yellow star is overlaid on the front side of every star bead in drawSnake (skin.mark)
+      list = [beadCanvas(color, 1), beadCanvas(color, 1)];
+      const mc = document.createElement('canvas'); mc.width = mc.height = 96;
+      const mg = mc.getContext('2d');
+      const pts = [];
+      for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, rad = i % 2 === 0 ? 32 : 16; pts.push([48 + Math.cos(a) * rad, 48 + Math.sin(a) * rad]); }
+      mg.beginPath(); pts.forEach(([x, y], i) => i ? mg.lineTo(x, y) : mg.moveTo(x, y)); mg.closePath();
+      mg.fillStyle = '#ffd400'; mg.fill();
+      mg.strokeStyle = '#000'; mg.lineWidth = 3; mg.stroke();
+      mark = mc;
       break; }
     default:
       list = [beadCanvas(color, 1), beadCanvas(color, 0.88)];
   }
-  return { list, dir };
+  return { list, dir, rot, mark };
 }
 function skinSprites(color) {
   let s = skinCache.get(color);
@@ -521,8 +522,10 @@ function openSkins() { loadSkinsLocal(); loadSkinOrderLocal(); skinTab = 'owned'
 function closeSkins() { document.getElementById('skinScr').classList.add('hidden'); }
 function skinPreview(cv, id) {
   const g = cv.getContext('2d');
-  const list = id < 0 ? [skinSprites(COLORS[10]).list[0], skinSprites(COLORS[3]).list[0], skinSprites(COLORS[5]).list[0]] : skinSpritesFor(id).list;
+  const sk = id < 0 ? null : skinSpritesFor(id);
+  const list = id < 0 ? [skinSprites(COLORS[10]).list[0], skinSprites(COLORS[3]).list[0], skinSprites(COLORS[5]).list[0]] : sk.list;
   for (let k = 0; k < 3; k++) g.drawImage(list[k % list.length], 4 + k * 27, 2, 28, 28);
+  if (sk && sk.mark) { g.drawImage(sk.mark, 4, 2, 28, 28); g.drawImage(sk.mark, 58, 2, 28, 28); }
 }
 function renderSkins() {
   const info = document.getElementById('skinInfo');
@@ -856,7 +859,7 @@ function drawSnake(s, camX, camY, zoom) {
     const ddx = x - lx, ddy = y - ly;
     if (ddx * ddx + ddy * ddy < (rr * 0.85) * (rr * 0.85)) continue;
     lx = x; ly = y;
-    if (skin.dir) {
+    if (skin.dir || skin.mark) {
       const q = s.pts[Math.max(0, i - 2)];
       const dx = q.x - p.x, dy = q.y - p.y;
       if (dx * dx + dy * dy > 0.01) lastAng = Math.atan2(dy, dx);
@@ -871,7 +874,8 @@ function drawSnake(s, camX, camY, zoom) {
     const spr = sp[(1 + (stamps.length - 1 - j)) % sp.length];
     ctx.globalAlpha = alpha;
     if (skin.dir) {
-      const ca = Math.cos(st.ang), sa = Math.sin(st.ang);
+      const ba = st.ang + (skin.rot || 0);
+      const ca = Math.cos(ba), sa = Math.sin(ba);
       ctx.setTransform(DPR * ca, DPR * sa, -DPR * sa, DPR * ca, DPR * st.x, DPR * st.y);
       ctx.drawImage(spr, -st.rr, -st.rr, st.rr * 2, st.rr * 2);
       ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
@@ -885,7 +889,8 @@ function drawSnake(s, camX, camY, zoom) {
   const hr = r * zoom * 1.14;
   ctx.globalAlpha = alpha;
   if (skin.dir) {
-    const ca = Math.cos(s.ang), sa = Math.sin(s.ang);
+    const ha = s.ang + (skin.rot || 0);
+    const ca = Math.cos(ha), sa = Math.sin(ha);
     ctx.setTransform(DPR * ca, DPR * sa, -DPR * sa, DPR * ca, DPR * hx, DPR * hy);
     ctx.drawImage(sp[0], -hr, -hr, hr * 2, hr * 2);
     ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
@@ -893,6 +898,24 @@ function drawSnake(s, camX, camY, zoom) {
     ctx.drawImage(sp[0], hx - hr, hy - hr, hr * 2, hr * 2);
   }
   ctx.globalAlpha = 1;
+  // front marks (e.g. Sukkaran's star): drawn over the body on the travel side
+  // of each sp[0] bead and of the head, so the next bead never covers them.
+  if (skin.mark) {
+    ctx.globalAlpha = alpha;
+    const drawMark = (cx, cy, ang, size) => {
+      const ca = Math.cos(ang + Math.PI / 2), sa = Math.sin(ang + Math.PI / 2);
+      ctx.setTransform(DPR * ca, DPR * sa, -DPR * sa, DPR * ca, DPR * cx, DPR * cy);
+      ctx.drawImage(skin.mark, -size / 2, -size / 2, size, size);
+      ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    };
+    for (let j = 0; j < stamps.length; j++) {
+      if ((1 + (stamps.length - 1 - j)) % sp.length !== 0) continue;
+      const st = stamps[j];
+      drawMark(st.x + Math.cos(st.ang) * st.rr * 0.52, st.y + Math.sin(st.ang) * st.rr * 0.52, st.ang, st.rr * 1.05);
+    }
+    drawMark(hx + Math.cos(s.ang) * hr * 0.48, hy + Math.sin(s.ang) * hr * 0.48, s.ang, hr * 1.0);
+    ctx.globalAlpha = 1;
+  }
   // eyes
   const ex = Math.cos(s.ang), ey = Math.sin(s.ang), px = -ey, py = ex;
   for (const sgn of [-1, 1]) {
