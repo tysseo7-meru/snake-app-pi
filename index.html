@@ -173,7 +173,7 @@
 "use strict";
 // ---------------- world constants ----------------
 const ARENA_R = 2200;            // arena radius (world units)
-const BUILD_V = 87;              // bump together with every publish; the update check below compares against the served page
+const BUILD_V = 88;              // bump together with every publish; the update check below compares against the served page
 const ORB_COUNT = 2600; // food doubled again (2026-11-10)
 const BOT_COUNT = 19; // 20 snakes in total, player included
 const BASE_SPEED = 2.35, BOOST_SPEED = 4.35;
@@ -314,8 +314,8 @@ function buildSprites(color, spec) {
       // dir+rot=PI turns the star side to the front (travel direction): the head's
       // star shows fully, while later star beads are hidden behind the bead ahead.
       const star = (g) => {
-        const cx = 22, cy = 48, pts = [];
-        for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, rad = i % 2 === 0 ? 26 : 13; pts.push([cx + Math.cos(a) * rad, cy + Math.sin(a) * rad]); }
+        const cx = 22, cy = 48, pts = [], ROT = -20 * Math.PI / 180; // star turned 20 degrees to the left, area doubled (radius x1.414)
+        for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5 + ROT, rad = i % 2 === 0 ? 37 : 18; pts.push([cx + Math.cos(a) * rad, cy + Math.sin(a) * rad]); }
         g.beginPath(); pts.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath();
         g.fillStyle = '#ffd400'; g.fill();
         g.strokeStyle = '#000'; g.lineWidth = 2.6; g.stroke();
