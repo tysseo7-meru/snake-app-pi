@@ -173,7 +173,7 @@
 "use strict";
 // ---------------- world constants ----------------
 const ARENA_R = 2200;            // arena radius (world units)
-const BUILD_V = 83;              // bump together with every publish; the update check below compares against the served page
+const BUILD_V = 84;              // bump together with every publish; the update check below compares against the served page
 const ORB_COUNT = 2600; // food doubled again (2026-11-10)
 const BOT_COUNT = 19; // 20 snakes in total, player included
 const BASE_SPEED = 2.35, BOOST_SPEED = 4.35;
@@ -317,8 +317,6 @@ function buildSprites(color, spec) {
         g.beginPath(); pts.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath();
         g.fillStyle = '#ffd400'; g.fill();
         g.strokeStyle = '#000'; g.lineWidth = 2.4; g.stroke();
-        g.lineWidth = 1.4; for (const [x, y] of pts) { g.beginPath(); g.moveTo(cx, cy); g.lineTo(x, y); g.stroke(); }
-        g.fillStyle = '#000'; g.beginPath(); g.arc(cx, cy, 2.2, 0, 6.29); g.fill();
       };
       list = [beadCanvas(color, 1, star), beadCanvas(color, 1)];
       break; }
