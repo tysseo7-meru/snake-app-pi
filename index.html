@@ -173,7 +173,7 @@
 "use strict";
 // ---------------- world constants ----------------
 const ARENA_R = 2200;            // arena radius (world units)
-const BUILD_V = 80;              // bump together with every publish; the update check below compares against the served page
+const BUILD_V = 81;              // bump together with every publish; the update check below compares against the served page
 const ORB_COUNT = 2600; // food doubled again (2026-11-10)
 const BOT_COUNT = 19; // 20 snakes in total, player included
 const BASE_SPEED = 2.35, BOOST_SPEED = 4.35;
@@ -441,12 +441,25 @@ function saveSkins() {
   saveSkinsLocal();
   if (fbDb) { try { fbDb.collection('snakeSkins').doc(scoreDocId()).set({ owned: [...ticketSkins], eq: skinEquipped, bal: ticketBal, u: Date.now() }, { merge: true }).catch(() => {}); } catch (e) {} }
 }
+function skinOrderStorageKey() { return 'snakeSkinOrder:' + scoreDocId(); } // per Pi user (device id only when signed out)
+function loadSkinOrderLocal() {
+  skinOrder = 'old';
+  try {
+    let o = localStorage.getItem(skinOrderStorageKey());
+    if (o !== 'new' && o !== 'old') { // one-time migration from the old device-shared key, then remove it
+      const legacy = localStorage.getItem('snakeSkinOrder');
+      if (legacy === 'new' || legacy === 'old') { o = legacy; localStorage.setItem(skinOrderStorageKey(), o); localStorage.removeItem('snakeSkinOrder'); }
+    }
+    if (o === 'new' || o === 'old') skinOrder = o;
+  } catch (e) {}
+}
+function saveSkinOrderLocal() { try { localStorage.setItem(skinOrderStorageKey(), skinOrder); localStorage.removeItem('snakeSkinOrder'); } catch (e) {} }
 function loadSkinsLocal() {
   try { const d = JSON.parse(localStorage.getItem('snakeSkinsV1') || 'null'); if (d) { if (typeof d.eq === 'number') skinEquipped = d.eq; for (const x of (d.owned || [])) ticketSkins.add(x); if (typeof d.bal === 'number' && d.bal > ticketBal) ticketBal = d.bal; } } catch (e) {}
-  try { const o = localStorage.getItem('snakeSkinOrder'); if (o === 'new' || o === 'old') skinOrder = o; } catch (e) {}
   myBestEver = Math.max(myBestEver, localBest());
 }
 function loadSkinRemote() {
+  loadSkinOrderLocal();
   if (!fbDb) return;
   try {
     fbDb.collection('snakeScores').doc(scoreDocId()).get().then(snap => { if (snap.exists && snap.data() && snap.data().score > myBestEver) myBestEver = Math.floor(snap.data().score); }).catch(() => {});
@@ -456,7 +469,9 @@ function loadSkinRemote() {
       for (const x of (d.owned || [])) ticketSkins.add(x);
       if (skinEquipped < 0 && typeof d.eq === 'number') skinEquipped = d.eq;
       if (typeof d.bal === 'number' && d.bal > ticketBal) ticketBal = d.bal;
+      if (d.order === 'new' || d.order === 'old') { skinOrder = d.order; saveSkinOrderLocal(); }
       saveSkinsLocal(); updateSkinBtn();
+      if (!document.getElementById('skinScr').classList.contains('hidden')) renderSkins();
     }).catch(() => {});
   } catch (e) {}
 }
@@ -487,9 +502,9 @@ function skinName(id) {
   return LANG === 'ja' ? base + pat : base + ' ' + pat;
 }
 // ---------------- pattern picker: dress-up page + ticket page ----------------
-let skinTab = 'owned', skinShown = 60, skinArmId = -2, skinOrder = 'old'; // skinOrder: 'old' = ID order, 'new' = newest first (kept in localStorage)
+let skinTab = 'owned', skinShown = 60, skinArmId = -2, skinOrder = 'old'; // skinOrder: 'old' = ID order, 'new' = newest first (saved per Pi user)
 function updateSkinBtn() { const b = document.getElementById('skinBtn'); if (b) b.textContent = T('skBtn') + (skinEquipped >= 0 ? '：' + skinName(skinEquipped) : ''); }
-function openSkins() { loadSkinsLocal(); skinTab = 'owned'; skinShown = 60; skinArmId = -2; renderSkins(); document.getElementById('skinScr').classList.remove('hidden'); }
+function openSkins() { loadSkinsLocal(); loadSkinOrderLocal(); skinTab = 'owned'; skinShown = 60; skinArmId = -2; renderSkins(); document.getElementById('skinScr').classList.remove('hidden'); }
 function closeSkins() { document.getElementById('skinScr').classList.add('hidden'); }
 function skinPreview(cv, id) {
   const g = cv.getContext('2d');
@@ -546,7 +561,12 @@ document.getElementById('skinBtn').addEventListener('click', openSkins);
 document.getElementById('skinClose').addEventListener('click', closeSkins);
 document.getElementById('skinTabOwned').addEventListener('click', () => { skinTab = 'owned'; skinShown = 60; skinArmId = -2; renderSkins(); });
 document.getElementById('skinTabAll').addEventListener('click', () => { skinTab = 'shop'; skinShown = 60; skinArmId = -2; renderSkins(); });
-document.getElementById('skinOrder').addEventListener('click', () => { skinOrder = skinOrder === 'new' ? 'old' : 'new'; try { localStorage.setItem('snakeSkinOrder', skinOrder); } catch (e) {} skinShown = 60; renderSkins(); });
+document.getElementById('skinOrder').addEventListener('click', () => {
+  skinOrder = skinOrder === 'new' ? 'old' : 'new';
+  saveSkinOrderLocal();
+  if (fbDb) { try { fbDb.collection('snakeSkins').doc(scoreDocId()).set({ order: skinOrder, u: Date.now() }, { merge: true }).catch(() => {}); } catch (e) {} }
+  skinShown = 60; renderSkins();
+});
 document.getElementById('skinMore').addEventListener('click', () => { skinShown += 60; renderSkins(); });
 loadSkinsLocal();
 // faint hexagon tile for the lake surface (seamless: 192x168 = 4x48 x 4x42 grid)
