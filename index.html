@@ -173,7 +173,7 @@
 "use strict";
 // ---------------- world constants ----------------
 const ARENA_R = 2200;            // arena radius (world units)
-const BUILD_V = 102;              // bump together with every publish; the update check below compares against the served page
+const BUILD_V = 103;              // bump together with every publish; the update check below compares against the served page
 const ORB_COUNT = 2600; // food doubled again (2026-11-10)
 const BOT_COUNT = 19; // 20 snakes in total, player included
 const BASE_SPEED = 2.35, BOOST_SPEED = 4.35;
@@ -1439,7 +1439,25 @@ function flagEmoji(c) { return /^[A-Z]{2}$/.test(c) ? String.fromCodePoint(0x1F1
 function flagTag(c) { return c ? flagEmoji(c) + ' ' : ''; } // the flag goes on the left of the name
 function codeTag(c) { return c ? ' (' + (CC3[c] || c) + ')' : ''; }
 function scoreDocId() { return (typeof piUser !== 'undefined' && piUser && piUser.username) ? 'pi:' + piUser.username : myId; }
+function tryServerRetryBest() {
+  // Boot-time retry of a best that could not be sent last time, via the
+  // server path: the server accepts it only if a server-finalized game with
+  // exactly this score exists for this user. Falls back to the old direct
+  // submission when the server path is unavailable.
+  try {
+    const pend = pendingBest();
+    const mine = loadHighScores().find(e => e.name === piUser.username);
+    const best = Math.max(pend && pend.name === piUser.username ? Math.floor(pend.score) : 0, mine ? Math.floor(mine.score) : 0);
+    if (!(best > 0)) return;
+    gameApi({ action: 'retry', score: best, country: myCountry || '' }).then(j => {
+      try { localStorage.removeItem('snakePendingBest'); } catch (e) {}
+      if (j && typeof j.best === 'number') healLocalFromServer(piUser.username, Math.floor(j.best));
+      if (j && Array.isArray(j.rows)) { boardRowsCache = j.rows; drawBoard(j.rows); }
+    }).catch(() => { try { submitScore(); } catch (e) {} });
+  } catch (e) { try { submitScore(); } catch (e2) {} }
+}
 function submitScore() {
+  if (scoreViaServer) return; // the server path is handling this game's best
   const col = scoresCol();
   if (!col || !myId || !fbDb) return;
   if (demoMode) return; // the backdrop demo (named "You") must never be submitted
@@ -1569,19 +1587,66 @@ const TEST_BOOST = new URLSearchParams(location.search).get('testboost') === '1'
 // Per-game final score (2026-12-05): the same record gets the score written
 // in at game over (field s), so no extra record is created.
 let lastPlayRef = null; // Promise<DocumentReference> for this game's snakePlays record
+// ---- stage-2 server score path (v103) ----
+// Scores and play records are written by our own server (/api/game), which
+// verifies the Pi sign-in itself and stamps the game start; the client only
+// reports the final score for the game the server started. If the server
+// path fails (not configured yet, network, ...), the old direct writes are
+// used as a fallback so a game is never lost during the transition.
+const GAME_API = (location.hostname === 'snake-app-pi.pages.dev' ? '' : 'https://snake-app-pi.pages.dev') + '/api/game';
+let piAccessToken = null; // memory only, same handling as the session token
+let serverPlayPromise = null; // Promise<playId|null> for this game, when the server path is active
+let scoreViaServer = false;   // this game's best is handled by the server path (submitScore must not also run)
+async function piTokenFresh() {
+  if (piAccessToken) return piAccessToken;
+  try { const a = await Pi.authenticate(['username'], onIncompletePaymentFound); piAccessToken = a.accessToken || null; } catch (e) {}
+  return piAccessToken;
+}
+async function gameApi(payload) {
+  const send = tok => fetch(GAME_API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...payload, accessToken: tok }) });
+  let tok = await piTokenFresh();
+  if (!tok) throw new Error('no pi token');
+  let r = await send(tok);
+  if (r.status === 401) { // token expired mid-session: re-authenticate once
+    piAccessToken = null;
+    tok = await piTokenFresh();
+    if (tok) r = await send(tok);
+  }
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) { const e = new Error(j.error || ('game api ' + r.status)); e.status = r.status; throw e; }
+  return j;
+}
 function recordPlay() {
   try {
+    if (typeof piUser !== 'undefined' && piUser && piUser.username) {
+      serverPlayPromise = gameApi({ action: 'start', country: myCountry || '' }).then(j => (j && j.playId) || null).catch(() => null);
+      return;
+    }
     if (!fbDb || !myId) return;
     const d = new Date(Date.now() + 9 * 3600 * 1000).toISOString().slice(0, 10); // JST date
-    const p = (typeof piUser !== 'undefined' && piUser && piUser.username) ? 'pi:' + piUser.username : myId;
+    const p = myId;
     lastPlayRef = fbDb.collection('snakePlays').add({ p, n: String((player && player.name) || '').slice(0, 24), d, t: Date.now(), c: myCountry || '', ip: myIp || '' });
     lastPlayRef.catch(() => {});
   } catch (e) {}
 }
 function recordFinalScore() {
   try {
-    if (!lastPlayRef || !player) return;
+    if (!player) return;
     const s = Math.floor(player.score); // capture now: player is replaced by the demo snake afterwards
+    if (serverPlayPromise) {
+      scoreViaServer = true; // set synchronously: gameOver calls submitScore() right after this
+      const pr = serverPlayPromise; serverPlayPromise = null;
+      pr.then(pid => {
+        if (!pid) { scoreViaServer = false; try { submitScore(); } catch (e) {} return; }
+        gameApi({ action: 'score', playId: pid, score: s, country: myCountry || '' }).then(j => {
+          try { localStorage.removeItem('snakePendingBest'); } catch (e) {}
+          if (j && typeof j.best === 'number') healLocalFromServer(piUser.username, Math.floor(j.best));
+          if (j && Array.isArray(j.rows)) { boardRowsCache = j.rows; drawBoard(j.rows); }
+        }).catch(() => { scoreViaServer = false; try { submitScore(); } catch (e) {} });
+      }).catch(() => { scoreViaServer = false; });
+      return;
+    }
+    if (!lastPlayRef) return;
     const pr = lastPlayRef; lastPlayRef = null;
     pr.then(ref => { try { ref.update({ s }).catch(() => {}); } catch (e) {} }).catch(() => {});
   } catch (e) {}
@@ -1746,6 +1811,7 @@ async function piBoot() {
     if (!data || !data.user || !data.user.uid) throw new Error('bad exchange response');
     done = true; clearTimeout(watchdog);
     piSessionToken = data.sessionToken || null; // memory only, never stored
+    piAccessToken = auth.accessToken || null; // memory only; used by the stage-2 server score path
     piUser = { uid: data.user.uid, username: data.user.username }; // identity ONLY from App Studio
     myId = 'pi:' + piUser.uid;
     try { localStorage.setItem('snakePlayerId', myId); localStorage.setItem('snakeName', piUser.username); } catch (e) {}
@@ -1754,7 +1820,7 @@ async function piBoot() {
     if (gate) gate.classList.add('hidden');
     startSync();
     loadSkinRemote();
-    setTimeout(() => { try { submitScore(); } catch (e) {} }, 1500); // retry a best score that failed to send last time
+    setTimeout(() => { try { if (piUser && piUser.username) tryServerRetryBest(); else submitScore(); } catch (e) {} }, 1500); // retry a best score that failed to send last time
   } catch (e) { clearTimeout(watchdog); fail(); }
 }
 
