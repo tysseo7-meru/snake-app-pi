@@ -174,7 +174,7 @@
 "use strict";
 // ---------------- world constants ----------------
 const ARENA_R = 2200;            // arena radius (world units)
-const BUILD_V = 114;              // bump together with every publish; the update check below compares against the served page
+const BUILD_V = 115;              // bump together with every publish; the update check below compares against the served page
 const ORB_COUNT = 2600; // food doubled again (2026-11-10)
 const BOT_COUNT = 19; // 20 snakes in total, player included
 const BASE_SPEED = 2.35, BOOST_SPEED = 4.35;
@@ -1071,8 +1071,8 @@ function drawSnake(s, camX, camY, zoom) {
     drawMark(hx + Math.cos(s.ang) * hr * 0.48, hy + Math.sin(s.ang) * hr * 0.48, s.ang, hr * 1.0);
     ctx.globalAlpha = 1;
   }
-  // default head eyes — drawn only when the eye switch is ON (the same switch as the picker head mark; Akira 2026-12-08)
-  if (skinEye) {
+  // default head eyes — the eye switch's OFF applies only to the player's own snake; other snakes always keep theirs (Akira 2026-12-08)
+  if (skinEye || !s.isPlayer) {
     const ex = Math.cos(s.ang), ey = Math.sin(s.ang), px = -ey, py = ex;
     for (const sgn of [-1, 1]) {
       const cx = hx + (ex * r * 0.45 + px * sgn * r * 0.42) * zoom, cy = hy + (ey * r * 0.45 + py * sgn * r * 0.42) * zoom;
