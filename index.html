@@ -173,7 +173,7 @@
 "use strict";
 // ---------------- world constants ----------------
 const ARENA_R = 2200;            // arena radius (world units)
-const BUILD_V = 96;              // bump together with every publish; the update check below compares against the served page
+const BUILD_V = 97;              // bump together with every publish; the update check below compares against the served page
 const ORB_COUNT = 2600; // food doubled again (2026-11-10)
 const BOT_COUNT = 19; // 20 snakes in total, player included
 const BASE_SPEED = 2.35, BOOST_SPEED = 4.35;
@@ -339,21 +339,27 @@ function buildSprites(color, spec) {
         g.quadraticCurveTo(x, baseY - h * 0.28, x - w, baseY);
         g.fillStyle = fill; g.fill();
       };
-      const tongueH = (g, y, x0, len, w, fill) => { // horizontal tongue streaming to the right
+      const tongueH = (g, y, x0, len, w, fill, ph) => { // horizontal tongue streaming right, with a wavy spine
+        const top = [], bot = [], N = 7;
+        for (let i = 0; i <= N; i++) {
+          const t = i / N, cxp = x0 + len * t;
+          const cy = y + Math.sin(t * 4.6 + ph) * w * 0.38 * (1 - t * 0.45);
+          const hw = Math.max(0.6, w * Math.pow(1 - t, 0.75));
+          top.push([cxp, cy - hw]); bot.push([cxp, cy + hw]);
+        }
         g.beginPath();
-        g.moveTo(x0, y - w);
-        g.quadraticCurveTo(x0 + len * 0.45, y - w * 0.7, x0 + len, y);
-        g.quadraticCurveTo(x0 + len * 0.45, y + w * 0.7, x0, y + w);
-        g.quadraticCurveTo(x0 + len * 0.3, y, x0, y - w);
-        g.fillStyle = fill; g.fill();
+        g.moveTo(top[0][0], top[0][1]);
+        for (let i = 1; i < top.length; i++) g.lineTo(top[i][0], top[i][1]);
+        for (let i = bot.length - 1; i >= 0; i--) g.lineTo(bot[i][0], bot[i][1]);
+        g.closePath(); g.fillStyle = fill; g.fill();
       };
-      const flames = (g) => { // flames streaming backward (to the right in the picker)
-        tongueH(g, 25, 6, 72, 10, '#ff7b1c');
-        tongueH(g, 49, 4, 86, 13, '#ff8a2a');
-        tongueH(g, 72, 8, 64, 9, '#ff7b1c');
-        tongueH(g, 49, 10, 58, 6, '#ffd83d');
-        tongueH(g, 31, 12, 44, 5, '#ffd83d');
-        tongueH(g, 66, 14, 40, 5, '#ffe94a');
+      const flames = (g) => { // flames streaming backward (to the right in the picker), wavy like real fire
+        tongueH(g, 25, 6, 72, 10, '#ff7b1c', 0.4);
+        tongueH(g, 49, 4, 86, 13, '#ff8a2a', 2.1);
+        tongueH(g, 72, 8, 64, 9, '#ff7b1c', 4.0);
+        tongueH(g, 49, 10, 58, 6, '#ffd83d', 1.2);
+        tongueH(g, 31, 12, 44, 5, '#ffd83d', 3.3);
+        tongueH(g, 66, 14, 40, 5, '#ffe94a', 5.2);
       };
       const swirl = (g) => {
         // dotted spiral winding inward, orange -> yellow -> white
@@ -364,7 +370,7 @@ function buildSprites(color, spec) {
           g.beginPath(); g.fillStyle = cols[Math.min(cols.length - 1, (t / 3.4) | 0)];
           g.arc(x, y, Math.max(2, 5.6 - t * 0.26), 0, 6.29); g.fill();
         }
-        tongueH(g, 48, 4, 30, 5, '#ffd83d');
+        tongueH(g, 48, 4, 30, 5, '#ffd83d', 2.8);
         g.beginPath(); g.fillStyle = 'rgba(255,243,224,0.85)';
         g.arc(63, 24, 6, 0, 6.29); g.arc(71, 30, 4.5, 0, 6.29); g.fill();
       };
