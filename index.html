@@ -174,7 +174,7 @@
 "use strict";
 // ---------------- world constants ----------------
 const ARENA_R = 2200;            // arena radius (world units)
-const BUILD_V = 113;              // bump together with every publish; the update check below compares against the served page
+const BUILD_V = 114;              // bump together with every publish; the update check below compares against the served page
 const ORB_COUNT = 2600; // food doubled again (2026-11-10)
 const BOT_COUNT = 19; // 20 snakes in total, player included
 const BASE_SPEED = 2.35, BOOST_SPEED = 4.35;
@@ -732,8 +732,8 @@ document.getElementById('skinOrder').addEventListener('click', () => {
   skinShown = 60; renderSkins();
 });
 document.getElementById('skinMore').addEventListener('click', () => { skinShown += 60; renderSkins(); });
-let skinEye = false; // picker head-mark toggle (eye on the first bead); device-local, default off
-try { skinEye = localStorage.getItem('snakeEyeMark') === '1'; } catch (e) {}
+let skinEye = true; // eye switch: the in-game default head eyes AND the picker head mark; device-local, default ON (the eyes were always drawn before the switch existed); stored '0' turns them off
+try { skinEye = localStorage.getItem('snakeEyeMark') !== '0'; } catch (e) {}
 document.getElementById('skinEye').addEventListener('click', () => {
   skinEye = !skinEye;
   try { localStorage.setItem('snakeEyeMark', skinEye ? '1' : '0'); } catch (e) {}
@@ -1071,12 +1071,14 @@ function drawSnake(s, camX, camY, zoom) {
     drawMark(hx + Math.cos(s.ang) * hr * 0.48, hy + Math.sin(s.ang) * hr * 0.48, s.ang, hr * 1.0);
     ctx.globalAlpha = 1;
   }
-  // eyes
-  const ex = Math.cos(s.ang), ey = Math.sin(s.ang), px = -ey, py = ex;
-  for (const sgn of [-1, 1]) {
-    const cx = hx + (ex * r * 0.45 + px * sgn * r * 0.42) * zoom, cy = hy + (ey * r * 0.45 + py * sgn * r * 0.42) * zoom;
-    ctx.beginPath(); ctx.arc(cx, cy, Math.max(1.6, r * 0.30 * zoom), 0, 6.29); ctx.fillStyle = '#fff'; ctx.fill();
-    ctx.beginPath(); ctx.arc(cx + ex * r * 0.12 * zoom, cy + ey * r * 0.12 * zoom, Math.max(0.9, r * 0.15 * zoom), 0, 6.29); ctx.fillStyle = '#10131f'; ctx.fill();
+  // default head eyes — drawn only when the eye switch is ON (the same switch as the picker head mark; Akira 2026-12-08)
+  if (skinEye) {
+    const ex = Math.cos(s.ang), ey = Math.sin(s.ang), px = -ey, py = ex;
+    for (const sgn of [-1, 1]) {
+      const cx = hx + (ex * r * 0.45 + px * sgn * r * 0.42) * zoom, cy = hy + (ey * r * 0.45 + py * sgn * r * 0.42) * zoom;
+      ctx.beginPath(); ctx.arc(cx, cy, Math.max(1.6, r * 0.30 * zoom), 0, 6.29); ctx.fillStyle = '#fff'; ctx.fill();
+      ctx.beginPath(); ctx.arc(cx + ex * r * 0.12 * zoom, cy + ey * r * 0.12 * zoom, Math.max(0.9, r * 0.15 * zoom), 0, 6.29); ctx.fillStyle = '#10131f'; ctx.fill();
+    }
   }
   // name (soft dark shadow keeps it readable on the light lake surface)
   ctx.font = `600 ${Math.max(10, 12 * zoom)}px sans-serif`; ctx.textAlign = 'center';
