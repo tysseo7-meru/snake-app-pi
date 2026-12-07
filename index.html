@@ -173,7 +173,7 @@
 "use strict";
 // ---------------- world constants ----------------
 const ARENA_R = 2200;            // arena radius (world units)
-const BUILD_V = 106;              // bump together with every publish; the update check below compares against the served page
+const BUILD_V = 107;              // bump together with every publish; the update check below compares against the served page
 const ORB_COUNT = 2600; // food doubled again (2026-11-10)
 const BOT_COUNT = 19; // 20 snakes in total, player included
 const BASE_SPEED = 2.35, BOOST_SPEED = 4.35;
@@ -332,19 +332,28 @@ function buildSprites(color, spec) {
       break; }
     case 'hachiware': { // はちわれ: white face bead (blue patch over the top of the head, pink cheeks, small eyes) + white bead with a blue tail patch, alternating
       const face = (g) => {
-        g.fillStyle = A; // the blue split patch over the top of the head, with a shallow dip in the middle
+        g.fillStyle = A; // the blue patch: two ear peaks on top and a scalloped lower edge (three humps)
         g.beginPath();
-        g.moveTo(-2, -2); g.lineTo(98, -2); g.lineTo(98, 24);
-        g.quadraticCurveTo(74, 42, 48, 31);
-        g.quadraticCurveTo(22, 42, -2, 24);
+        g.moveTo(-2, 30);
+        g.lineTo(-2, -2); g.lineTo(14, -2);
+        g.quadraticCurveTo(24, 12, 34, 2); // left ear peak
+        g.lineTo(40, -2); g.lineTo(56, -2);
+        g.quadraticCurveTo(64, 10, 74, 0); // right ear peak
+        g.lineTo(84, -2); g.lineTo(98, -2); g.lineTo(98, 30);
+        g.quadraticCurveTo(82, 44, 66, 31); // scalloped hairline, three humps
+        g.quadraticCurveTo(56, 42, 48, 33);
+        g.quadraticCurveTo(34, 44, 18, 31);
+        g.quadraticCurveTo(6, 40, -2, 30);
         g.closePath(); g.fill();
-        g.fillStyle = '#20242a'; // eyes
-        g.beginPath(); g.arc(34, 47, 4.4, 0, 6.29); g.fill();
-        g.beginPath(); g.arc(62, 47, 4.4, 0, 6.29); g.fill();
-        for (const cx of [21, 75]) { // pink cheeks with three little strokes
-          g.beginPath(); g.fillStyle = 'rgba(246,168,193,0.9)'; g.ellipse(cx, 63, 11, 7, 0, 0, 6.29); g.fill();
-          g.strokeStyle = 'rgba(214,90,140,0.75)'; g.lineWidth = 2; g.lineCap = 'round';
-          for (const dx of [-5, 0, 5]) { g.beginPath(); g.moveTo(cx + dx, 59); g.lineTo(cx + dx, 67); g.stroke(); }
+        g.strokeStyle = '#20242a'; g.lineWidth = 3; g.lineCap = 'round'; // closed happy eyes (arcs)
+        for (const cx of [33, 63]) { g.beginPath(); g.moveTo(cx - 6, 47); g.quadraticCurveTo(cx, 39, cx + 6, 47); g.stroke(); }
+        // small open mouth with a tongue
+        g.beginPath(); g.fillStyle = '#20242a'; g.ellipse(48, 57, 6.5, 8, 0, 0, 6.29); g.fill();
+        g.beginPath(); g.fillStyle = '#f28bb4'; g.ellipse(48, 61, 4.4, 4, 0, 0, 6.29); g.fill();
+        for (const cx of [20, 76]) { // pink cheeks with three dark strokes
+          g.beginPath(); g.fillStyle = 'rgba(246,168,193,0.9)'; g.ellipse(cx, 63, 11.5, 7.5, 0, 0, 6.29); g.fill();
+          g.strokeStyle = 'rgba(32,36,42,0.8)'; g.lineWidth = 2;
+          for (const dx of [-5.5, 0, 5.5]) { g.beginPath(); g.moveTo(cx + dx, 59); g.lineTo(cx + dx, 67); g.stroke(); }
         }
       };
       const tail = (g) => { // white bead with the blue tail patch low on one side and one pink cheek
