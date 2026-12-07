@@ -173,7 +173,7 @@
 "use strict";
 // ---------------- world constants ----------------
 const ARENA_R = 2200;            // arena radius (world units)
-const BUILD_V = 103;              // bump together with every publish; the update check below compares against the served page
+const BUILD_V = 104;              // bump together with every publish; the update check below compares against the served page
 const ORB_COUNT = 2600; // food doubled again (2026-11-10)
 const BOT_COUNT = 19; // 20 snakes in total, player included
 const BASE_SPEED = 2.35, BOOST_SPEED = 4.35;
@@ -546,10 +546,12 @@ function localBest() {
   const p = pendingBest(); if (p && p.score > b) b = p.score;
   return Math.floor(b);
 }
-function saveSkinsLocal() { try { localStorage.setItem('snakeSkinsV1', JSON.stringify({ eq: skinEquipped, owned: [...ticketSkins], bal: ticketBal })); } catch (e) {} }
+let skinStamp = 0; // the u timestamp of the newest skin state this client has seen; the server copy wins when it is newer, so the equipped pattern follows the player across the mainnet/testnet hosts and devices
+function saveSkinsLocal() { try { localStorage.setItem('snakeSkinsV1', JSON.stringify({ eq: skinEquipped, owned: [...ticketSkins], bal: ticketBal, u: skinStamp })); } catch (e) {} }
 function saveSkins() {
+  skinStamp = Date.now();
   saveSkinsLocal();
-  if (fbDb) { try { fbDb.collection('snakeSkins').doc(scoreDocId()).set({ owned: [...ticketSkins], eq: skinEquipped, bal: ticketBal, u: Date.now() }, { merge: true }).catch(() => {}); } catch (e) {} }
+  if (fbDb) { try { fbDb.collection('snakeSkins').doc(scoreDocId()).set({ owned: [...ticketSkins], eq: skinEquipped, bal: ticketBal, u: skinStamp }, { merge: true }).catch(() => {}); } catch (e) {} }
 }
 const SKIN_ORDER_RESET = '20261206'; // display-order reset: ignore every order saved before this marker
 function skinOrderStorageKey() { return 'snakeSkinOrder:r' + SKIN_ORDER_RESET + ':' + scoreDocId(); } // per Pi user (device id only when signed out)
@@ -566,7 +568,7 @@ function loadSkinOrderLocal() {
 }
 function saveSkinOrderLocal() { try { localStorage.setItem(skinOrderStorageKey(), skinOrder); localStorage.removeItem('snakeSkinOrder'); } catch (e) {} }
 function loadSkinsLocal() {
-  try { const d = JSON.parse(localStorage.getItem('snakeSkinsV1') || 'null'); if (d) { if (typeof d.eq === 'number') skinEquipped = d.eq; for (const x of (d.owned || [])) ticketSkins.add(x); if (typeof d.bal === 'number' && d.bal > ticketBal) ticketBal = d.bal; } } catch (e) {}
+  try { const d = JSON.parse(localStorage.getItem('snakeSkinsV1') || 'null'); if (d) { if (typeof d.eq === 'number') skinEquipped = d.eq; for (const x of (d.owned || [])) ticketSkins.add(x); if (typeof d.bal === 'number' && d.bal > ticketBal) ticketBal = d.bal; if (typeof d.u === 'number') skinStamp = d.u; } } catch (e) {}
   myBestEver = Math.max(myBestEver, localBest());
 }
 function loadSkinRemote() {
@@ -578,7 +580,7 @@ function loadSkinRemote() {
       if (!snap.exists) return;
       const d = snap.data() || {};
       for (const x of (d.owned || [])) ticketSkins.add(x);
-      if (skinEquipped < 0 && typeof d.eq === 'number') skinEquipped = d.eq;
+      if (typeof d.eq === 'number' && (skinEquipped < 0 || (typeof d.u === 'number' && d.u > skinStamp))) { skinEquipped = d.eq; if (typeof d.u === 'number') skinStamp = d.u; } // a newer server state (equipped on the other host / another device) replaces this client's older local choice
       if (typeof d.bal === 'number' && d.bal > ticketBal) ticketBal = d.bal;
       if (d.orderReset === SKIN_ORDER_RESET && (d.order === 'new' || d.order === 'old')) { skinOrder = d.order; saveSkinOrderLocal(); }
       saveSkinsLocal(); updateSkinBtn();
