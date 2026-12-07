@@ -3,7 +3,7 @@
 // the token with Pi, stamps the game start itself, and at game over writes
 // the play record's final score and the player's best — but only for a game
 // this server started, only once, and only at a pace a real game can reach.
-// Firestore writes use a service account (env FIREBASE_SERVICE_ACCOUNT, the
+// Firestore writes use a service account (redeployed 2026-12-07 to pick up the new secret) (env FIREBASE_SERVICE_ACCOUNT, the
 // JSON key set by the owner), which bypasses the client security rules.
 //
 // POST /api/game {action:'start', accessToken, country}
