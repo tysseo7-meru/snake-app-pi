@@ -173,7 +173,7 @@
 "use strict";
 // ---------------- world constants ----------------
 const ARENA_R = 2200;            // arena radius (world units)
-const BUILD_V = 98;              // bump together with every publish; the update check below compares against the served page
+const BUILD_V = 99;              // bump together with every publish; the update check below compares against the served page
 const ORB_COUNT = 2600; // food doubled again (2026-11-10)
 const BOT_COUNT = 19; // 20 snakes in total, player included
 const BASE_SPEED = 2.35, BOOST_SPEED = 4.35;
@@ -450,7 +450,7 @@ function skinSpec(id) {
     else if (k === 547) spec = { color: '#f2f3f5', pat: 'iguro', accent: '#232a45', color2: '#1f2440' }; // いぐろ: white snake + dark navy bandages, alternating beads
     else if (k === 548) spec = { color: '#f5d13d', pat: 'zenitsu', accent: '#e8722a', color2: '#e8722a' }; // ぜんいつ: yellow kimono + orange bows, white triangles, alternating beads
     else if (k === 549) spec = { color: '#101014', pat: 'sukkaran', accent: '#ffd400' }; // すっからん: star-in-left-half black bead + plain black bead, alternating
-    else if (k === 550) spec = { color: '#211317', pat: 'rengoku', accent: '#ffd83d', color2: '#171114' }; // れんごく: thick flames streaming backward on a blackish bead + swirling flame bead, alternating
+    else if (k === 550) spec = { color: '#7c280f', pat: 'rengoku', accent: '#ffd83d', color2: '#80370c' }; // れんごく: thick flames streaming backward on a dark burnt-orange bead + swirling flame bead, alternating
     else { // cross sets: gold/silver/gray/white x the 9 hues, and the 9 hues x gold/silver/gray/white
       const hues = [0, 30, 55, 85, 130, 178, 222, 272, 318];
       const tones = [
