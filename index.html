@@ -174,7 +174,7 @@
 "use strict";
 // ---------------- world constants ----------------
 const ARENA_R = 2200;            // arena radius (world units)
-const BUILD_V = 111;              // bump together with every publish; the update check below compares against the served page
+const BUILD_V = 112;              // bump together with every publish; the update check below compares against the served page
 const ORB_COUNT = 2600; // food doubled again (2026-11-10)
 const BOT_COUNT = 19; // 20 snakes in total, player included
 const BASE_SPEED = 2.35, BOOST_SPEED = 4.35;
@@ -455,6 +455,7 @@ function buildSprites(color, spec) {
     default:
       list = [beadCanvas(color, 1), beadCanvas(color, 0.88)];
   }
+  dir = true; // every pattern turns with the travel direction (Akira's instruction 2026-12-08); each case's rot stays as set (patterns drawn streaming toward +x — Rengoku, Hachiware — use rot = PI so the design streams toward the tail)
   return { list, dir, rot, mark };
 }
 function skinSprites(color) {
