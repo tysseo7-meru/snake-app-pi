@@ -173,7 +173,7 @@
 "use strict";
 // ---------------- world constants ----------------
 const ARENA_R = 2200;            // arena radius (world units)
-const BUILD_V = 97;              // bump together with every publish; the update check below compares against the served page
+const BUILD_V = 98;              // bump together with every publish; the update check below compares against the served page
 const ORB_COUNT = 2600; // food doubled again (2026-11-10)
 const BOT_COUNT = 19; // 20 snakes in total, player included
 const BASE_SPEED = 2.35, BOOST_SPEED = 4.35;
@@ -353,13 +353,13 @@ function buildSprites(color, spec) {
         for (let i = bot.length - 1; i >= 0; i--) g.lineTo(bot[i][0], bot[i][1]);
         g.closePath(); g.fillStyle = fill; g.fill();
       };
-      const flames = (g) => { // flames streaming backward (to the right in the picker), wavy like real fire
-        tongueH(g, 25, 6, 72, 10, '#ff7b1c', 0.4);
-        tongueH(g, 49, 4, 86, 13, '#ff8a2a', 2.1);
-        tongueH(g, 72, 8, 64, 9, '#ff7b1c', 4.0);
-        tongueH(g, 49, 10, 58, 6, '#ffd83d', 1.2);
-        tongueH(g, 31, 12, 44, 5, '#ffd83d', 3.3);
-        tongueH(g, 66, 14, 40, 5, '#ffe94a', 5.2);
+      const flames = (g) => { // thick flames streaming backward (to the right in the picker), wavy like real fire
+        tongueH(g, 25, 4, 76, 15, '#ff7b1c', 0.4);
+        tongueH(g, 50, 2, 88, 19, '#ff8a2a', 2.1);
+        tongueH(g, 74, 6, 68, 14, '#ff7b1c', 4.0);
+        tongueH(g, 50, 8, 62, 9, '#ffd83d', 1.2);
+        tongueH(g, 30, 10, 48, 8, '#ffd83d', 3.3);
+        tongueH(g, 68, 12, 44, 8, '#ffe94a', 5.2);
       };
       const swirl = (g) => {
         // dotted spiral winding inward, orange -> yellow -> white
@@ -370,7 +370,7 @@ function buildSprites(color, spec) {
           g.beginPath(); g.fillStyle = cols[Math.min(cols.length - 1, (t / 3.4) | 0)];
           g.arc(x, y, Math.max(2, 5.6 - t * 0.26), 0, 6.29); g.fill();
         }
-        tongueH(g, 48, 4, 30, 5, '#ffd83d', 2.8);
+        tongueH(g, 48, 4, 30, 8, '#ffd83d', 2.8);
         g.beginPath(); g.fillStyle = 'rgba(255,243,224,0.85)';
         g.arc(63, 24, 6, 0, 6.29); g.arc(71, 30, 4.5, 0, 6.29); g.fill();
       };
@@ -450,7 +450,7 @@ function skinSpec(id) {
     else if (k === 547) spec = { color: '#f2f3f5', pat: 'iguro', accent: '#232a45', color2: '#1f2440' }; // いぐろ: white snake + dark navy bandages, alternating beads
     else if (k === 548) spec = { color: '#f5d13d', pat: 'zenitsu', accent: '#e8722a', color2: '#e8722a' }; // ぜんいつ: yellow kimono + orange bows, white triangles, alternating beads
     else if (k === 549) spec = { color: '#101014', pat: 'sukkaran', accent: '#ffd400' }; // すっからん: star-in-left-half black bead + plain black bead, alternating
-    else if (k === 550) spec = { color: '#d63c07', pat: 'rengoku', accent: '#ffd83d', color2: '#e85d04' }; // れんごく: flame tongues + swirling flame, alternating beads
+    else if (k === 550) spec = { color: '#211317', pat: 'rengoku', accent: '#ffd83d', color2: '#171114' }; // れんごく: thick flames streaming backward on a blackish bead + swirling flame bead, alternating
     else { // cross sets: gold/silver/gray/white x the 9 hues, and the 9 hues x gold/silver/gray/white
       const hues = [0, 30, 55, 85, 130, 178, 222, 272, 318];
       const tones = [
