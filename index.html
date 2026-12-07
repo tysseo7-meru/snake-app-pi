@@ -173,7 +173,7 @@
 "use strict";
 // ---------------- world constants ----------------
 const ARENA_R = 2200;            // arena radius (world units)
-const BUILD_V = 93;              // bump together with every publish; the update check below compares against the served page
+const BUILD_V = 94;              // bump together with every publish; the update check below compares against the served page
 const ORB_COUNT = 2600; // food doubled again (2026-11-10)
 const BOT_COUNT = 19; // 20 snakes in total, player included
 const BASE_SPEED = 2.35, BOOST_SPEED = 4.35;
@@ -360,7 +360,7 @@ function buildSprites(color, spec) {
         g.beginPath(); g.fillStyle = 'rgba(255,243,224,0.85)';
         g.arc(63, 24, 6, 0, 6.29); g.arc(71, 30, 4.5, 0, 6.29); g.fill();
       };
-      dir = true; rot = -Math.PI / 2; // sprite "up" (flame tips) points to the tail side in game
+      dir = true; rot = 0; // rotated 90deg right from the first version: flame tips now point to the head side
       list = [beadCanvas(color, 1, flames), beadCanvas(spec.color2 || '#e85d04', 1, swirl)];
       break; }
     default:
