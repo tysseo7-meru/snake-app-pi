@@ -3,7 +3,7 @@
 // the token with Pi, stamps the game start itself, and at game over writes
 // the play record's final score and the player's best — but only for a game
 // this server started, only once, and only at a pace a real game can reach.
-// Firestore writes use a service account (redeployed 2026-12-07 to pick up the new secret) (env FIREBASE_SERVICE_ACCOUNT, the
+// Firestore writes use a service account (env FIREBASE_SERVICE_ACCOUNT, the
 // JSON key set by the owner), which bypasses the client security rules.
 //
 // POST /api/game {action:'start', accessToken, country}
@@ -86,7 +86,9 @@ async function submitScore(env, playerKey, username, body) {
   // ~189k points): a submission far beyond what the elapsed time allows is
   // refused, so a forged score still has to wait out a real-length game.
   if (score > 600 * (elapsed / 1000) + 2000) return json({ error: 'score too high for elapsed time' }, 422);
-  await fsPatch(tok, '/snakePlays/' + encodeURIComponent(body.playId), { s: iv(score) }, ['s']);
+  // Store the elapsed seconds with the score, so a too-fast score stays
+  // visible in the record itself for the daily pace check.
+  await fsPatch(tok, '/snakePlays/' + encodeURIComponent(body.playId), { s: iv(score), e: iv(Math.floor(elapsed / 1000)) }, ['s', 'e']);
   const held = await writeBest(tok, playerKey, username, score, pf.c || String(body.country || ''));
   return json({ ok: true, held, rows: held.rows || undefined, best: held.best });
 }
