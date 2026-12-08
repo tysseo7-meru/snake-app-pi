@@ -65,6 +65,7 @@ async function startGame(request, env, playerKey, username, body) {
     p: sv(playerKey), n: sv(username), d: sv(d), t: iv(now),
     c: sv(String(body.country || '').slice(0, 3)), ip: sv(ip), srv: iv(1)
   };
+  if (body.x2 === true) fields.x2 = iv(1); // score-x2 game (paid 0.1 Pi or test): gains are doubled, so a fast pace is expected
   const doc = await fsFetch(tok, 'POST', '/snakePlays', fields);
   const playId = doc.name.split('/').pop();
   return json({ playId });
