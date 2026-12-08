@@ -115,7 +115,6 @@
 <div id="verTag"></div>
 <div id="errLine"></div>
 <button id="boostBtn">ブースト</button>
-<button id="scopeBtn" style="display:none;position:fixed;left:20px;bottom:252px;z-index:6;padding:6px 12px;border-radius:999px;border:1px solid rgba(255,255,255,.55);background:rgba(10,40,36,.6);color:#fff;font-size:12px;">スコープ：全体</button>
 <button id="bgmBtn" class="bgmbtn">BGM：オン</button>
 
 <div id="pi-gate">
@@ -136,7 +135,7 @@
   <h1 id="titleTxt">Snake Park</h1>
   <p id="descTxt">光る粒を食べて長くなろう。他の蛇の体に頭が当たると負け。逆に、自分の体に当てさせれば相手が粒になって食べられる。押している間はブースト（速くなる代わりに少しずつ短くなる）。</p>
   <div class="langrow"><button class="langbtn" data-lang="ja">日本語</button><button class="langbtn" data-lang="en">English</button></div>
-  <div class="langrow"><button class="langbtn bgmbtn">BGM：オン</button><button class="langbtn" id="scopeSwitch">スコープ：オフ</button></div>
+  <div class="langrow"><button class="langbtn bgmbtn">BGM：オン</button><button class="langbtn" id="scopeSwitch">スコープ：オフ</button><button class="langbtn" id="scopeModeBtn">スコープ：全体</button></div>
   <input id="nameIn" maxlength="12" placeholder="名前（例：アキラ）">
   <button id="playBtn">あそぶ</button>
   <button id="boostPlayBtn" style="display:block;margin:10px auto 0;padding:10px 22px;border-radius:999px;border:1px solid #c9a227;background:rgba(201,162,39,.16);color:#ffd75e;font-size:14px;cursor:pointer">常時ブーストであそぶ（0.1 Pi）</button>
@@ -175,7 +174,7 @@
 "use strict";
 // ---------------- world constants ----------------
 const ARENA_R = 2200;            // arena radius (world units)
-const BUILD_V = 116;              // bump together with every publish; the update check below compares against the served page
+const BUILD_V = 117;              // bump together with every publish; the update check below compares against the served page
 const ORB_COUNT = 2600; // food doubled again (2026-11-10)
 const BOT_COUNT = 19; // 20 snakes in total, player included
 const BASE_SPEED = 2.35, BOOST_SPEED = 4.35;
@@ -747,18 +746,15 @@ try { scopeMode = localStorage.getItem('snakeScopeMode') === 'near' ? 'near' : '
 function syncScopeUi() {
   const sw = document.getElementById('scopeSwitch');
   if (sw) sw.textContent = T(scopeOn ? 'scopeOn' : 'scopeOff');
-  const b = document.getElementById('scopeBtn');
-  if (b) {
-    b.textContent = T(scopeMode === 'all' ? 'scopeAll' : 'scopeNear');
-    b.style.display = (scopeOn && running) ? 'block' : 'none';
-  }
+  const mb = document.getElementById('scopeModeBtn');
+  if (mb) mb.textContent = T(scopeMode === 'all' ? 'scopeAll' : 'scopeNear');
 }
 document.getElementById('scopeSwitch').addEventListener('click', () => {
   scopeOn = !scopeOn;
   try { localStorage.setItem('snakeScope', scopeOn ? '1' : '0'); } catch (e) {}
   syncScopeUi();
 });
-document.getElementById('scopeBtn').addEventListener('click', () => {
+document.getElementById('scopeModeBtn').addEventListener('click', () => {
   scopeMode = scopeMode === 'all' ? 'near' : 'all';
   try { localStorage.setItem('snakeScopeMode', scopeMode); } catch (e) {}
   syncScopeUi();
