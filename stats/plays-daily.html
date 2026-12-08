@@ -19,11 +19,11 @@
 </head>
 <body>
 <h1>Snake Park 日毎のゲーム回数</h1>
-<p class="sub">集計時点：2026年12月09日 06:35 JST ／ 総ゲーム数 3995回 ／ プレイヤー 193人</p>
+<p class="sub">集計時点：2026年12月09日 07:39 JST ／ 総ゲーム数 4007回 ／ プレイヤー 193人</p>
 <div class="wrap"><canvas id="chart"></canvas></div>
 <table>
 <tr><th>日付</th><th>ゲーム回数</th><th>プレイヤー数</th></tr>
-<tr><td>12/3 (木)</td><td>252</td><td>54</td></tr><tr><td>12/4 (金)</td><td>597</td><td>71</td></tr><tr><td>12/5 (土)</td><td>972</td><td>63</td></tr><tr><td>12/6 (日)</td><td>735</td><td>66</td></tr><tr><td>12/7 (月)</td><td>613</td><td>57</td></tr><tr><td>12/8 (火)</td><td>643</td><td>39</td></tr><tr><td>12/9 (水)</td><td>183</td><td>14</td></tr>
+<tr><td>12/3 (木)</td><td>252</td><td>54</td></tr><tr><td>12/4 (金)</td><td>597</td><td>71</td></tr><tr><td>12/5 (土)</td><td>972</td><td>63</td></tr><tr><td>12/6 (日)</td><td>735</td><td>66</td></tr><tr><td>12/7 (月)</td><td>613</td><td>57</td></tr><tr><td>12/8 (火)</td><td>643</td><td>39</td></tr><tr><td>12/9 (水)</td><td>195</td><td>14</td></tr>
 </table>
 <p class="note">棒がその日のゲーム回数、折れ線がその日に遊んだ人数です。12月3日は記録開始（09:09 JST）からの部分的な1日、今日は集計時点までの部分的な1日です。日付は日本時間です。データ：Firestore snakePlays（1ゲーム開始＝1件）。</p>
 <p class="note"><a href="./">← 統計一覧に戻る</a></p>
@@ -54,7 +54,7 @@ new Chart(document.getElementById('chart'), {
   data: {
     labels: ["12/3 (木)", "12/4 (金)", "12/5 (土)", "12/6 (日)", "12/7 (月)", "12/8 (火)", "12/9 (水)"],
     datasets: [
-      { label: 'ゲーム回数', data: [252, 597, 972, 735, 613, 643, 183], backgroundColor: '#3b82f6', borderColor: '#3b82f6', yAxisID: 'y', order: 2 },
+      { label: 'ゲーム回数', data: [252, 597, 972, 735, 613, 643, 195], backgroundColor: '#3b82f6', borderColor: '#3b82f6', yAxisID: 'y', order: 2 },
       { label: 'プレイヤー数', data: [54, 71, 63, 66, 57, 39, 14], type: 'line', borderColor: '#f59e0b', backgroundColor: '#f59e0b', pointRadius: 4, tension: 0.1, yAxisID: 'y1', order: 1 }
     ]
   },
