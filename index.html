@@ -135,7 +135,7 @@
   <h1 id="titleTxt">Snake Park</h1>
   <p id="descTxt">光る粒を食べて長くなろう。他の蛇の体に頭が当たると負け。逆に、自分の体に当てさせれば相手が粒になって食べられる。押している間はブースト（速くなる代わりに少しずつ短くなる）。</p>
   <div class="langrow"><button class="langbtn" data-lang="ja">日本語</button><button class="langbtn" data-lang="en">English</button></div>
-  <div class="langrow"><button class="langbtn bgmbtn">BGM：オン</button><button class="langbtn" id="scopeSwitch">スコープ：オフ</button><button class="langbtn" id="scopeModeBtn">スコープ：全体</button></div>
+  <div class="langrow"><button class="langbtn bgmbtn">BGM：オン</button><button class="langbtn" id="scopeSwitch">スコープ：オフ</button></div>
   <input id="nameIn" maxlength="12" placeholder="名前（例：アキラ）">
   <button id="playBtn">あそぶ</button>
   <button id="boostPlayBtn" style="display:block;margin:10px auto 0;padding:10px 22px;border-radius:999px;border:1px solid #c9a227;background:rgba(201,162,39,.16);color:#ffd75e;font-size:14px;cursor:pointer">常時ブーストであそぶ（0.1 Pi）</button>
@@ -174,7 +174,7 @@
 "use strict";
 // ---------------- world constants ----------------
 const ARENA_R = 2200;            // arena radius (world units)
-const BUILD_V = 117;              // bump together with every publish; the update check below compares against the served page
+const BUILD_V = 118;              // bump together with every publish; the update check below compares against the served page
 const ORB_COUNT = 2600; // food doubled again (2026-11-10)
 const BOT_COUNT = 19; // 20 snakes in total, player included
 const BASE_SPEED = 2.35, BOOST_SPEED = 4.35;
@@ -741,22 +741,13 @@ document.getElementById('skinEye').addEventListener('click', () => {
 });
 let scopeOn = false; // scope switch on the top screen: whole-arena scope view in game; device-local, default OFF; stored '1' turns it on
 try { scopeOn = localStorage.getItem('snakeScope') === '1'; } catch (e) {}
-let scopeMode = 'all'; // 'all' = whole arena, 'near' = around the player
-try { scopeMode = localStorage.getItem('snakeScopeMode') === 'near' ? 'near' : 'all'; } catch (e) {}
 function syncScopeUi() {
   const sw = document.getElementById('scopeSwitch');
   if (sw) sw.textContent = T(scopeOn ? 'scopeOn' : 'scopeOff');
-  const mb = document.getElementById('scopeModeBtn');
-  if (mb) mb.textContent = T(scopeMode === 'all' ? 'scopeAll' : 'scopeNear');
 }
 document.getElementById('scopeSwitch').addEventListener('click', () => {
   scopeOn = !scopeOn;
   try { localStorage.setItem('snakeScope', scopeOn ? '1' : '0'); } catch (e) {}
-  syncScopeUi();
-});
-document.getElementById('scopeModeBtn').addEventListener('click', () => {
-  scopeMode = scopeMode === 'all' ? 'near' : 'all';
-  try { localStorage.setItem('snakeScopeMode', scopeMode); } catch (e) {}
   syncScopeUi();
 });
 loadSkinsLocal();
@@ -780,7 +771,7 @@ const STR = {
         ph: '名前（例：アキラ）', play: 'あそぶ', how: 'PC：マウスで向き、押している間ブースト／ スマホ：触れた所からドラッグで向き（スティック操作）、右下ボタン長押しでブースト。横画面でも遊べます',
         len: '長さ', rank: '順位', board: 'ランキング', boost: 'ブースト', over: 'ゲームオーバー', again: 'トップ画面へ', priv: 'プライバシーポリシー', tos: '利用規約', skBtn: '模様をえらぶ', skTitle: 'ヘビの模様', skTabOwned: '着せ替え', skTabAll: '手に入れる', skOrderOld: '古い順', skOrderNew: '新しい順', skEyeOn: '目玉：オン', skEyeOff: '目玉：オフ', skClose: '閉じる', skMore: 'もっと見る', skEquip: 'つける', skEquipped: '使用中', skRandom: 'ランダム', skInfo: 'ベスト {best}点／チケット {bal}枚', skShopInfo: 'チケット {bal}枚', skTicketHint: 'ゲームで{step}点ごとにチケット1枚もらえます', skGot: 'チケット{n}枚ゲット！', skGet: 'チケット1枚で手に入れる', skGetConfirm: 'チケット1枚を使う', skNoTicket: 'チケットがありません',
         finalLen: '最終の長さ： ', you: 'あなた', youDown: 'あなたは倒れた…', down: ' が倒れた', by: '（', byEnd: '）',
-        bgmOn: 'BGM：オン', bgmOff: 'BGM：オフ', scopeOn: 'スコープ：オン', scopeOff: 'スコープ：オフ', scopeAll: 'スコープ：全体', scopeNear: 'スコープ：周辺', online: 'オンライン', hs: 'ハイスコア', hsAll: 'みんなのハイスコア',
+        bgmOn: 'BGM：オン', bgmOff: 'BGM：オフ', scopeOn: 'スコープ：オン', scopeOff: 'スコープ：オフ', online: 'オンライン', hs: 'ハイスコア', hsAll: 'みんなのハイスコア',
         piStep1: 'Piに接続しています…', piStep2: 'Piでサインインしています…', piStep3: '確認しています…',
         piNg: 'サインインできませんでした。Piブラウザで、アプリのリンクから開いてください。',
         piHint: 'このブラウザではサインインできません。Piブラウザで開いてください。',
@@ -790,7 +781,7 @@ const STR = {
         ph: 'Name (e.g. Alex)', play: 'Play', how: 'PC: steer with the mouse, hold to boost / Phone: drag anywhere to steer (joystick), hold the button to boost. Landscape works too',
         len: 'Length', rank: 'Rank', board: 'Ranking', boost: 'BOOST', over: 'Game Over', again: 'Back to top', priv: 'Privacy Policy', tos: 'Terms of Service', skBtn: 'Choose pattern', skTitle: 'Snake patterns', skTabOwned: 'Dress up', skTabAll: 'Get patterns', skOrderOld: 'Oldest first', skOrderNew: 'Newest first', skEyeOn: 'Eye mark: On', skEyeOff: 'Eye mark: Off', skClose: 'Close', skMore: 'Show more', skEquip: 'Use', skEquipped: 'In use', skRandom: 'Random', skInfo: 'Best {best} / tickets: {bal}', skShopInfo: 'Tickets: {bal}', skTicketHint: 'Earn 1 ticket per {step} points in a game', skGot: 'You got {n} ticket(s)!', skGet: 'Get for 1 ticket', skGetConfirm: 'Use 1 ticket', skNoTicket: 'No tickets',
         finalLen: 'Final length: ', you: 'You', youDown: 'You went down…', down: ' went down', by: ' (by ', byEnd: ')',
-        bgmOn: 'BGM: On', bgmOff: 'BGM: Off', scopeOn: 'Scope: On', scopeOff: 'Scope: Off', scopeAll: 'Scope: All', scopeNear: 'Scope: Near', online: 'Online', hs: 'High Scores', hsAll: "Everyone's High Scores",
+        bgmOn: 'BGM: On', bgmOff: 'BGM: Off', scopeOn: 'Scope: On', scopeOff: 'Scope: Off', online: 'Online', hs: 'High Scores', hsAll: "Everyone's High Scores",
         piStep1: 'Connecting to Pi…', piStep2: 'Signing in with Pi…', piStep3: 'Verifying…',
         piNg: 'Could not sign in. Open this app from its link in the Pi Browser.',
         piHint: 'Sign-in is not available in this browser. Please open this app in the Pi Browser.',
@@ -1114,20 +1105,14 @@ function drawSnake(s, camX, camY, zoom) {
 function drawScopeMap(zoom) {
   if (!player) return;
   const R = 76, cx = R + 14, cy = H - R - 88; // bottom-left, above the kill feed
-  const range = scopeMode === 'all' ? ARENA_R : 1100;
-  const ccx = scopeMode === 'all' ? 0 : player.x;
-  const ccy = scopeMode === 'all' ? 0 : player.y;
-  const k = R / range;
+  const ccx = 0, ccy = 0; // always the whole arena
+  const k = R / ARENA_R;
   const mx = wx => cx + (wx - ccx) * k, my = wy => cy + (wy - ccy) * k;
   ctx.save();
   ctx.beginPath(); ctx.arc(cx, cy, R, 0, 6.29);
   ctx.fillStyle = 'rgba(10,40,36,0.55)'; ctx.fill();
   ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(240,255,250,0.75)'; ctx.stroke();
   ctx.clip();
-  if (scopeMode !== 'all') { // arena boundary, when it falls inside the scope
-    ctx.beginPath(); ctx.arc(mx(0), my(0), ARENA_R * k, 0, 6.29);
-    ctx.strokeStyle = 'rgba(240,255,250,0.4)'; ctx.lineWidth = 1.5; ctx.stroke();
-  }
   const vw = (W / zoom) * k, vh = (H / zoom) * k;
   ctx.strokeStyle = 'rgba(255,255,255,0.35)'; ctx.lineWidth = 1;
   ctx.strokeRect(mx(player.x) - vw / 2, my(player.y) - vh / 2, vw, vh);
