@@ -174,7 +174,7 @@
 "use strict";
 // ---------------- world constants ----------------
 const ARENA_R = 2200;            // arena radius (world units)
-const BUILD_V = 118;              // bump together with every publish; the update check below compares against the served page
+const BUILD_V = 119;              // bump together with every publish; the update check below compares against the served page
 const ORB_COUNT = 2600; // food doubled again (2026-11-10)
 const BOT_COUNT = 19; // 20 snakes in total, player included
 const BASE_SPEED = 2.35, BOOST_SPEED = 4.35;
@@ -739,8 +739,8 @@ document.getElementById('skinEye').addEventListener('click', () => {
   try { localStorage.setItem('snakeEyeMark', skinEye ? '1' : '0'); } catch (e) {}
   renderSkins();
 });
-let scopeOn = false; // scope switch on the top screen: whole-arena scope view in game; device-local, default OFF; stored '1' turns it on
-try { scopeOn = localStorage.getItem('snakeScope') === '1'; } catch (e) {}
+let scopeOn = true; // scope switch on the top screen: whole-arena scope view in game; device-local, default ON (Akira's decision 2026-12-09); stored '0' turns it off
+try { scopeOn = localStorage.getItem('snakeScope') !== '0'; } catch (e) {}
 function syncScopeUi() {
   const sw = document.getElementById('scopeSwitch');
   if (sw) sw.textContent = T(scopeOn ? 'scopeOn' : 'scopeOff');
