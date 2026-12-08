@@ -22,8 +22,9 @@
 </head>
 <body>
 <h1>Snake Park 国別のゲーム回数</h1>
-<p class="sub">集計時点：2026年12月09日 06:35 JST ／ 対象期間：<span id="range"></span> ／ 合計 <span id="total"></span>回</p>
+<p class="sub">集計時点：2026年12月09日 07:39 JST ／ 対象期間：<span id="range"></span> ／ 合計 <span id="total"></span>回<span id="hknote"></span></p>
 <div class="btns" id="btns"></div>
+<div class="btns"><button id="hkbtn">hksk7050を除く</button></div>
 <div class="wrap"><canvas id="chart"></canvas></div>
 <table>
 <tr><th>国</th><th>ゲーム回数</th><th>割合</th></tr>
@@ -53,7 +54,7 @@
 //# sourceMappingURL=chart.umd.js.map
 </script>
 <script>
-const PERIODS = [{"name": "昨日", "range": "2026年12月8日", "total": 643, "labels": ["🇯🇵 日本 (JP)", "🇮🇩 インドネシア (ID)", "🇻🇳 ベトナム (VN)", "🇰🇪 ケニア (KE)", "🇺🇸 アメリカ (US)", "🇰🇷 韓国 (KR)", "🇳🇬 ナイジェリア (NG)", "🇮🇳 インド (IN)", "🇭🇰 香港 (HK)", "🇳🇱 オランダ (NL)", "🇸🇬 シンガポール (SG)", "🇪🇬 エジプト (EG)", "🇹🇼 台湾 (TW)", "🇲🇾 マレーシア (MY)"], "values": [341, 150, 56, 23, 17, 15, 14, 11, 5, 4, 3, 2, 1, 1]}, {"name": "最近3日", "range": "2026年12月7日〜12月9日", "total": 1439, "labels": ["🇯🇵 日本 (JP)", "🇮🇩 インドネシア (ID)", "🇻🇳 ベトナム (VN)", "🇮🇳 インド (IN)", "🇳🇬 ナイジェリア (NG)", "🇺🇸 アメリカ (US)", "🇰🇪 ケニア (KE)", "🇰🇷 韓国 (KR)", "🇭🇰 香港 (HK)", "🇳🇱 オランダ (NL)", "🇫🇷 フランス (FR)", "🇪🇬 エジプト (EG)", "🇸🇬 シンガポール (SG)", "🇹🇼 台湾 (TW)", "🇷🇼 RW (RW)", "🇲🇾 マレーシア (MY)", "🇩🇪 ドイツ (DE)", "🇨🇩 CD (CD)", "🇹🇭 タイ (TH)", "🇹🇳 TN (TN)", "🇩🇿 アルジェリア (DZ)"], "values": [663, 299, 159, 85, 43, 42, 42, 28, 19, 17, 14, 6, 6, 5, 2, 2, 2, 2, 1, 1, 1]}, {"name": "最近1週間", "range": "2026年12月3日〜12月9日", "total": 3995, "labels": ["🇯🇵 日本 (JP)", "🇮🇩 インドネシア (ID)", "🇻🇳 ベトナム (VN)", "🇰🇷 韓国 (KR)", "🇺🇸 アメリカ (US)", "🇮🇳 インド (IN)", "🇭🇰 香港 (HK)", "🇳🇬 ナイジェリア (NG)", "🇰🇪 ケニア (KE)", "🇵🇭 フィリピン (PH)", "🇳🇱 オランダ (NL)", "🇧🇯 BJ (BJ)", "🇪🇬 エジプト (EG)", "🇫🇷 フランス (FR)", "🇹🇼 台湾 (TW)", "🇸🇬 シンガポール (SG)", "🇨🇦 カナダ (CA)", "🇨🇳 中国 (CN)", "🇷🇼 RW (RW)", "🇲🇾 マレーシア (MY)", "🇹🇳 TN (TN)", "🇩🇪 ドイツ (DE)", "🇩🇿 アルジェリア (DZ)", "不明", "🇿🇦 南アフリカ (ZA)", "🇬🇧 イギリス (GB)", "🇮🇶 イラク (IQ)", "🇰🇭 カンボジア (KH)", "🇦🇫 AF (AF)", "🇨🇮 コートジボワール (CI)", "🇨🇩 CD (CD)", "🇹🇷 トルコ (TR)", "🇴🇲 オマーン (OM)", "🇧🇹 BT (BT)", "🇨🇲 カメルーン (CM)", "🇲🇦 モロッコ (MA)", "🇵🇸 PS (PS)", "🇹🇬 TG (TG)", "🇹🇭 タイ (TH)"], "values": [1470, 886, 753, 167, 166, 131, 100, 81, 42, 23, 21, 21, 19, 16, 15, 13, 7, 7, 7, 6, 6, 6, 5, 4, 3, 2, 2, 2, 2, 2, 2, 1, 1, 1, 1, 1, 1, 1, 1]}, {"name": "最近1ヶ月", "range": "2026年11月10日〜12月9日", "total": 3995, "labels": ["🇯🇵 日本 (JP)", "🇮🇩 インドネシア (ID)", "🇻🇳 ベトナム (VN)", "🇰🇷 韓国 (KR)", "🇺🇸 アメリカ (US)", "🇮🇳 インド (IN)", "🇭🇰 香港 (HK)", "🇳🇬 ナイジェリア (NG)", "🇰🇪 ケニア (KE)", "🇵🇭 フィリピン (PH)", "🇳🇱 オランダ (NL)", "🇧🇯 BJ (BJ)", "🇪🇬 エジプト (EG)", "🇫🇷 フランス (FR)", "🇹🇼 台湾 (TW)", "🇸🇬 シンガポール (SG)", "🇨🇦 カナダ (CA)", "🇨🇳 中国 (CN)", "🇷🇼 RW (RW)", "🇲🇾 マレーシア (MY)", "🇹🇳 TN (TN)", "🇩🇪 ドイツ (DE)", "🇩🇿 アルジェリア (DZ)", "不明", "🇿🇦 南アフリカ (ZA)", "🇬🇧 イギリス (GB)", "🇮🇶 イラク (IQ)", "🇰🇭 カンボジア (KH)", "🇦🇫 AF (AF)", "🇨🇮 コートジボワール (CI)", "🇨🇩 CD (CD)", "🇹🇷 トルコ (TR)", "🇴🇲 オマーン (OM)", "🇧🇹 BT (BT)", "🇨🇲 カメルーン (CM)", "🇲🇦 モロッコ (MA)", "🇵🇸 PS (PS)", "🇹🇬 TG (TG)", "🇹🇭 タイ (TH)"], "values": [1470, 886, 753, 167, 166, 131, 100, 81, 42, 23, 21, 21, 19, 16, 15, 13, 7, 7, 7, 6, 6, 6, 5, 4, 3, 2, 2, 2, 2, 2, 2, 1, 1, 1, 1, 1, 1, 1, 1]}];
+const PERIODS = [{"name": "昨日", "range": "2026年12月8日", "total": 643, "labels": ["🇯🇵 日本 (JP)", "🇮🇩 インドネシア (ID)", "🇻🇳 ベトナム (VN)", "🇰🇪 ケニア (KE)", "🇺🇸 アメリカ (US)", "🇰🇷 韓国 (KR)", "🇳🇬 ナイジェリア (NG)", "🇮🇳 インド (IN)", "🇭🇰 香港 (HK)", "🇳🇱 オランダ (NL)", "🇸🇬 シンガポール (SG)", "🇪🇬 エジプト (EG)", "🇹🇼 台湾 (TW)", "🇲🇾 マレーシア (MY)"], "values": [341, 150, 56, 23, 17, 15, 14, 11, 5, 4, 3, 2, 1, 1], "totalX": 334, "hk": 309, "labelsX": ["🇮🇩 インドネシア (ID)", "🇻🇳 ベトナム (VN)", "🇯🇵 日本 (JP)", "🇰🇪 ケニア (KE)", "🇺🇸 アメリカ (US)", "🇰🇷 韓国 (KR)", "🇳🇬 ナイジェリア (NG)", "🇮🇳 インド (IN)", "🇭🇰 香港 (HK)", "🇳🇱 オランダ (NL)", "🇸🇬 シンガポール (SG)", "🇪🇬 エジプト (EG)", "🇹🇼 台湾 (TW)", "🇲🇾 マレーシア (MY)"], "valuesX": [150, 56, 32, 23, 17, 15, 14, 11, 5, 4, 3, 2, 1, 1]}, {"name": "最近3日", "range": "2026年12月7日〜12月9日", "total": 1451, "labels": ["🇯🇵 日本 (JP)", "🇮🇩 インドネシア (ID)", "🇻🇳 ベトナム (VN)", "🇮🇳 インド (IN)", "🇳🇬 ナイジェリア (NG)", "🇺🇸 アメリカ (US)", "🇰🇪 ケニア (KE)", "🇰🇷 韓国 (KR)", "🇭🇰 香港 (HK)", "🇳🇱 オランダ (NL)", "🇫🇷 フランス (FR)", "🇪🇬 エジプト (EG)", "🇸🇬 シンガポール (SG)", "🇹🇼 台湾 (TW)", "🇷🇼 RW (RW)", "🇲🇾 マレーシア (MY)", "🇩🇪 ドイツ (DE)", "🇨🇩 CD (CD)", "🇹🇭 タイ (TH)", "🇹🇳 TN (TN)", "🇩🇿 アルジェリア (DZ)"], "values": [672, 299, 159, 85, 46, 42, 42, 28, 19, 17, 14, 6, 6, 5, 2, 2, 2, 2, 1, 1, 1], "totalX": 875, "hk": 576, "labelsX": ["🇮🇩 インドネシア (ID)", "🇻🇳 ベトナム (VN)", "🇯🇵 日本 (JP)", "🇮🇳 インド (IN)", "🇳🇬 ナイジェリア (NG)", "🇺🇸 アメリカ (US)", "🇰🇪 ケニア (KE)", "🇰🇷 韓国 (KR)", "🇭🇰 香港 (HK)", "🇳🇱 オランダ (NL)", "🇫🇷 フランス (FR)", "🇪🇬 エジプト (EG)", "🇸🇬 シンガポール (SG)", "🇹🇼 台湾 (TW)", "🇷🇼 RW (RW)", "🇲🇾 マレーシア (MY)", "🇩🇪 ドイツ (DE)", "🇨🇩 CD (CD)", "🇹🇭 タイ (TH)", "🇹🇳 TN (TN)", "🇩🇿 アルジェリア (DZ)"], "valuesX": [299, 159, 96, 85, 46, 42, 42, 28, 19, 17, 14, 6, 6, 5, 2, 2, 2, 2, 1, 1, 1]}, {"name": "最近1週間", "range": "2026年12月3日〜12月9日", "total": 4007, "labels": ["🇯🇵 日本 (JP)", "🇮🇩 インドネシア (ID)", "🇻🇳 ベトナム (VN)", "🇰🇷 韓国 (KR)", "🇺🇸 アメリカ (US)", "🇮🇳 インド (IN)", "🇭🇰 香港 (HK)", "🇳🇬 ナイジェリア (NG)", "🇰🇪 ケニア (KE)", "🇵🇭 フィリピン (PH)", "🇳🇱 オランダ (NL)", "🇧🇯 BJ (BJ)", "🇪🇬 エジプト (EG)", "🇫🇷 フランス (FR)", "🇹🇼 台湾 (TW)", "🇸🇬 シンガポール (SG)", "🇨🇦 カナダ (CA)", "🇨🇳 中国 (CN)", "🇷🇼 RW (RW)", "🇲🇾 マレーシア (MY)", "🇹🇳 TN (TN)", "🇩🇪 ドイツ (DE)", "🇩🇿 アルジェリア (DZ)", "不明", "🇿🇦 南アフリカ (ZA)", "🇬🇧 イギリス (GB)", "🇮🇶 イラク (IQ)", "🇰🇭 カンボジア (KH)", "🇦🇫 AF (AF)", "🇨🇮 コートジボワール (CI)", "🇨🇩 CD (CD)", "🇹🇷 トルコ (TR)", "🇴🇲 オマーン (OM)", "🇧🇹 BT (BT)", "🇨🇲 カメルーン (CM)", "🇲🇦 モロッコ (MA)", "🇵🇸 PS (PS)", "🇹🇬 TG (TG)", "🇹🇭 タイ (TH)"], "values": [1479, 886, 753, 167, 166, 131, 100, 84, 42, 23, 21, 21, 19, 16, 15, 13, 7, 7, 7, 6, 6, 6, 5, 4, 3, 2, 2, 2, 2, 2, 2, 1, 1, 1, 1, 1, 1, 1, 1], "totalX": 2800, "hk": 1207, "labelsX": ["🇮🇩 インドネシア (ID)", "🇻🇳 ベトナム (VN)", "🇯🇵 日本 (JP)", "🇰🇷 韓国 (KR)", "🇺🇸 アメリカ (US)", "🇮🇳 インド (IN)", "🇭🇰 香港 (HK)", "🇳🇬 ナイジェリア (NG)", "🇰🇪 ケニア (KE)", "🇵🇭 フィリピン (PH)", "🇳🇱 オランダ (NL)", "🇧🇯 BJ (BJ)", "🇪🇬 エジプト (EG)", "🇫🇷 フランス (FR)", "🇹🇼 台湾 (TW)", "🇸🇬 シンガポール (SG)", "🇨🇦 カナダ (CA)", "🇨🇳 中国 (CN)", "🇷🇼 RW (RW)", "🇲🇾 マレーシア (MY)", "🇹🇳 TN (TN)", "🇩🇪 ドイツ (DE)", "🇩🇿 アルジェリア (DZ)", "不明", "🇿🇦 南アフリカ (ZA)", "🇬🇧 イギリス (GB)", "🇮🇶 イラク (IQ)", "🇰🇭 カンボジア (KH)", "🇦🇫 AF (AF)", "🇨🇮 コートジボワール (CI)", "🇨🇩 CD (CD)", "🇹🇷 トルコ (TR)", "🇴🇲 オマーン (OM)", "🇧🇹 BT (BT)", "🇨🇲 カメルーン (CM)", "🇲🇦 モロッコ (MA)", "🇵🇸 PS (PS)", "🇹🇬 TG (TG)", "🇹🇭 タイ (TH)"], "valuesX": [886, 753, 273, 167, 166, 131, 100, 84, 42, 23, 21, 21, 19, 16, 15, 13, 7, 7, 7, 6, 6, 6, 5, 3, 3, 2, 2, 2, 2, 2, 2, 1, 1, 1, 1, 1, 1, 1, 1]}, {"name": "最近1ヶ月", "range": "2026年11月10日〜12月9日", "total": 4007, "labels": ["🇯🇵 日本 (JP)", "🇮🇩 インドネシア (ID)", "🇻🇳 ベトナム (VN)", "🇰🇷 韓国 (KR)", "🇺🇸 アメリカ (US)", "🇮🇳 インド (IN)", "🇭🇰 香港 (HK)", "🇳🇬 ナイジェリア (NG)", "🇰🇪 ケニア (KE)", "🇵🇭 フィリピン (PH)", "🇳🇱 オランダ (NL)", "🇧🇯 BJ (BJ)", "🇪🇬 エジプト (EG)", "🇫🇷 フランス (FR)", "🇹🇼 台湾 (TW)", "🇸🇬 シンガポール (SG)", "🇨🇦 カナダ (CA)", "🇨🇳 中国 (CN)", "🇷🇼 RW (RW)", "🇲🇾 マレーシア (MY)", "🇹🇳 TN (TN)", "🇩🇪 ドイツ (DE)", "🇩🇿 アルジェリア (DZ)", "不明", "🇿🇦 南アフリカ (ZA)", "🇬🇧 イギリス (GB)", "🇮🇶 イラク (IQ)", "🇰🇭 カンボジア (KH)", "🇦🇫 AF (AF)", "🇨🇮 コートジボワール (CI)", "🇨🇩 CD (CD)", "🇹🇷 トルコ (TR)", "🇴🇲 オマーン (OM)", "🇧🇹 BT (BT)", "🇨🇲 カメルーン (CM)", "🇲🇦 モロッコ (MA)", "🇵🇸 PS (PS)", "🇹🇬 TG (TG)", "🇹🇭 タイ (TH)"], "values": [1479, 886, 753, 167, 166, 131, 100, 84, 42, 23, 21, 21, 19, 16, 15, 13, 7, 7, 7, 6, 6, 6, 5, 4, 3, 2, 2, 2, 2, 2, 2, 1, 1, 1, 1, 1, 1, 1, 1], "totalX": 2800, "hk": 1207, "labelsX": ["🇮🇩 インドネシア (ID)", "🇻🇳 ベトナム (VN)", "🇯🇵 日本 (JP)", "🇰🇷 韓国 (KR)", "🇺🇸 アメリカ (US)", "🇮🇳 インド (IN)", "🇭🇰 香港 (HK)", "🇳🇬 ナイジェリア (NG)", "🇰🇪 ケニア (KE)", "🇵🇭 フィリピン (PH)", "🇳🇱 オランダ (NL)", "🇧🇯 BJ (BJ)", "🇪🇬 エジプト (EG)", "🇫🇷 フランス (FR)", "🇹🇼 台湾 (TW)", "🇸🇬 シンガポール (SG)", "🇨🇦 カナダ (CA)", "🇨🇳 中国 (CN)", "🇷🇼 RW (RW)", "🇲🇾 マレーシア (MY)", "🇹🇳 TN (TN)", "🇩🇪 ドイツ (DE)", "🇩🇿 アルジェリア (DZ)", "不明", "🇿🇦 南アフリカ (ZA)", "🇬🇧 イギリス (GB)", "🇮🇶 イラク (IQ)", "🇰🇭 カンボジア (KH)", "🇦🇫 AF (AF)", "🇨🇮 コートジボワール (CI)", "🇨🇩 CD (CD)", "🇹🇷 トルコ (TR)", "🇴🇲 オマーン (OM)", "🇧🇹 BT (BT)", "🇨🇲 カメルーン (CM)", "🇲🇦 モロッコ (MA)", "🇵🇸 PS (PS)", "🇹🇬 TG (TG)", "🇹🇭 タイ (TH)"], "valuesX": [886, 753, 273, 167, 166, 131, 100, 84, 42, 23, 21, 21, 19, 16, 15, 13, 7, 7, 7, 6, 6, 6, 5, 3, 3, 2, 2, 2, 2, 2, 2, 1, 1, 1, 1, 1, 1, 1, 1]}];
 const chart = new Chart(document.getElementById('chart'), {
   type: 'bar',
   data: { labels: [], datasets: [{ label: 'ゲーム回数', data: [], backgroundColor: '#3b82f6', borderColor: '#3b82f6' }] },
@@ -66,17 +67,25 @@ const chart = new Chart(document.getElementById('chart'), {
     }
   }
 });
+let cur = 0;
+let excl = false;
 function show(i) {
+  cur = i;
   const p = PERIODS[i];
-  chart.data.labels = p.labels;
-  chart.data.datasets[0].data = p.values;
-  document.getElementById('chart').parentElement.style.height = Math.max(160, p.labels.length * 26 + 30) + 'px';
+  const labels = excl ? p.labelsX : p.labels;
+  const values = excl ? p.valuesX : p.values;
+  const total = excl ? p.totalX : p.total;
+  chart.data.labels = labels;
+  chart.data.datasets[0].data = values;
+  document.getElementById('chart').parentElement.style.height = Math.max(160, labels.length * 26 + 30) + 'px';
   chart.update();
   document.getElementById('range').textContent = p.range;
-  document.getElementById('total').textContent = p.total;
-  document.getElementById('tbody').innerHTML = p.labels.map((l, j) =>
-    '<tr><td>' + l + '</td><td>' + p.values[j] + '</td><td>' + (p.total ? (p.values[j] / p.total * 100).toFixed(1) : '0.0') + '%</td></tr>').join('');
+  document.getElementById('total').textContent = total;
+  document.getElementById('hknote').textContent = excl ? '' : '（うちhksk7050さん ' + p.hk + '回）';
+  document.getElementById('tbody').innerHTML = labels.map((l, j) =>
+    '<tr><td>' + l + '</td><td>' + values[j] + '</td><td>' + (total ? (values[j] / total * 100).toFixed(1) : '0.0') + '%</td></tr>').join('');
   document.querySelectorAll('#btns button').forEach((b, j) => b.classList.toggle('sel', j === i));
+  document.getElementById('hkbtn').classList.toggle('sel', excl);
 }
 const btns = document.getElementById('btns');
 PERIODS.forEach((p, i) => {
@@ -85,6 +94,7 @@ PERIODS.forEach((p, i) => {
   b.addEventListener('click', () => show(i));
   btns.appendChild(b);
 });
+document.getElementById('hkbtn').addEventListener('click', () => { excl = !excl; show(cur); });
 show(0);
 </script>
 </body>
