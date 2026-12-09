@@ -180,7 +180,7 @@
 "use strict";
 // ---------------- world constants ----------------
 const ARENA_R = 2200;            // arena radius (world units)
-const BUILD_V = 134;              // bump together with every publish; the update check below compares against the served page
+const BUILD_V = 135;              // bump together with every publish; the update check below compares against the served page
 const ORB_COUNT = 2600; // food doubled again (2026-11-10)
 const BOT_COUNT = 19; // 20 snakes in total, player included
 const BASE_SPEED = 2.35, BOOST_SPEED = 4.35;
@@ -377,12 +377,15 @@ function buildSprites(color, spec) {
         g.strokeStyle = A; g.lineWidth = 4; g.lineJoin = 'round'; g.lineCap = 'round'; // jagged scars: forehead (under the hairline) and one across the cheek
         g.beginPath(); g.moveTo(10, 38); g.lineTo(24, 45); g.lineTo(36, 38); g.lineTo(50, 46); g.lineTo(62, 39); g.lineTo(76, 45); g.stroke();
         g.beginPath(); g.moveTo(12, 68); g.lineTo(26, 76); g.lineTo(38, 69); g.lineTo(52, 78); g.stroke();
-        for (const cx of [31, 65]) { // big sharp eyes: white with a black outline, violet iris, vertical pupil, slanting black upper lid
-          g.beginPath(); g.fillStyle = '#f7f8fa'; g.ellipse(cx, 58, 13, 15, 0, 0, 6.29); g.fill();
+        for (const [cx, tilt] of [[31, -1], [65, 1]]) { // tsurime eyes, like Akira's image: each eye tilted so its outer corner rides high, thick slanted upper lid, violet iris riding high (white showing below)
+          g.save(); g.translate(cx, 58); g.rotate(tilt * 0.22); g.translate(-cx, -58);
+          g.beginPath(); g.fillStyle = '#f7f8fa'; g.ellipse(cx, 58, 13.5, 15, 0, 0, 6.29); g.fill();
           g.lineWidth = 3; g.strokeStyle = '#14151a'; g.stroke();
-          g.beginPath(); g.fillStyle = '#7b2d8b'; g.arc(cx, 60, 6.6, 0, 6.29); g.fill();
-          g.beginPath(); g.fillStyle = '#0c0c10'; g.ellipse(cx, 60, 2.4, 5, 0, 0, 6.29); g.fill();
-          g.lineWidth = 5; g.beginPath(); g.moveTo(cx - 13, 43); g.lineTo(cx + 12, 49); g.stroke();
+          g.beginPath(); g.fillStyle = '#7b2d8b'; g.arc(cx, 55, 6.6, 0, 6.29); g.fill();
+          g.beginPath(); g.fillStyle = '#0c0c10'; g.ellipse(cx, 55, 2.4, 5, 0, 0, 6.29); g.fill();
+          g.strokeStyle = '#14151a'; g.lineWidth = 6; g.lineCap = 'round';
+          g.beginPath(); g.moveTo(cx - 14, 44); g.lineTo(cx + 14, 44); g.stroke(); // the lid slants with the tilted eye
+          g.restore();
         }
         // (no white cloth wrap: removed at Akira's instruction 2026-12-09, filled with the skin colour)
         g.fillStyle = '#f2f3f5'; // the white hair: a deep spiky fringe across the whole top
