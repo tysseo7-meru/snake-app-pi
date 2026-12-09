@@ -180,7 +180,7 @@
 "use strict";
 // ---------------- world constants ----------------
 const ARENA_R = 2200;            // arena radius (world units)
-const BUILD_V = 129;              // bump together with every publish; the update check below compares against the served page
+const BUILD_V = 130;              // bump together with every publish; the update check below compares against the served page
 const ORB_COUNT = 2600; // food doubled again (2026-11-10)
 const BOT_COUNT = 19; // 20 snakes in total, player included
 const BASE_SPEED = 2.35, BOOST_SPEED = 4.35;
@@ -372,30 +372,35 @@ function buildSprites(color, spec) {
       dir = true; rot = Math.PI; // beads rotate with the travel direction; the blue patch points toward the TAIL (Akira corrected 2026-12-08: even rightward travel was reversed with the patch toward the head). Same convention as Rengoku's flames streaming backward.
       list = [beadCanvas(color, 1, faceR), beadCanvas(spec.color2 || '#f7f8fa', 1, tail)];
       break; }
-    case 'sanemi': { // さねみ: brown mask head bead (white ovals, black slashes, cloth wraps, spiky hair fringe) + dark green uniform bead with a white haori band, alternating
-      const mask = (g) => { // the head bead, remade from Akira's mask image (2026-12-09): brown mask, two white ovals with black slashes, white cloth wraps, spiky hair fringe
-        g.strokeStyle = 'rgba(70,42,24,0.5)'; g.lineWidth = 2; // vertical grain lines in the brown mask
-        for (const x of [14, 26, 38, 50, 62, 74, 86]) { g.beginPath(); g.moveTo(x, 6); g.quadraticCurveTo(x + 3, 48, x, 90); g.stroke(); }
-        for (const cx of [31, 65]) { // the two big white ovals, each crossed by a thick black slash
-          g.beginPath(); g.fillStyle = '#f7f8fa'; g.ellipse(cx, 38, 13, 18, 0, 0, 6.29); g.fill();
-          g.strokeStyle = '#101014'; g.lineWidth = 6; g.lineCap = 'round';
-          g.beginPath(); g.moveTo(cx - 8, 24); g.lineTo(cx + 8, 52); g.stroke();
+    case 'sanemi': { // さねみ: face head bead (skin, spiky silver hair, sharp purple eyes, jagged scars, white cloth wrap) + dark green uniform bead with a white haori band, alternating
+      const face = (g) => { // the head bead, remade from Akira's face image (2026-12-09): skin bead, spiky silver hair, big sharp eyes with purple irises, jagged scars, white cloth wrap at the bottom
+        g.strokeStyle = A; g.lineWidth = 4; g.lineJoin = 'round'; g.lineCap = 'round'; // jagged scars: forehead and one across the cheek
+        g.beginPath(); g.moveTo(10, 26); g.lineTo(24, 33); g.lineTo(36, 26); g.lineTo(50, 34); g.lineTo(62, 27); g.lineTo(76, 34); g.stroke();
+        g.beginPath(); g.moveTo(12, 64); g.lineTo(26, 72); g.lineTo(38, 65); g.lineTo(52, 74); g.stroke();
+        for (const cx of [31, 65]) { // big sharp eyes: white with a black outline, violet iris, vertical pupil, slanting black upper lid
+          g.beginPath(); g.fillStyle = '#f7f8fa'; g.ellipse(cx, 48, 13, 16, 0, 0, 6.29); g.fill();
+          g.lineWidth = 3; g.strokeStyle = '#14151a'; g.stroke();
+          g.beginPath(); g.fillStyle = '#7b2d8b'; g.arc(cx, 50, 6.6, 0, 6.29); g.fill();
+          g.beginPath(); g.fillStyle = '#0c0c10'; g.ellipse(cx, 50, 2.4, 5, 0, 0, 6.29); g.fill();
+          g.lineWidth = 5; g.beginPath(); g.moveTo(cx - 13, 33); g.lineTo(cx + 12, 39); g.stroke();
         }
-        g.save(); g.translate(48, 48); g.rotate(-0.1); g.translate(-48, -48); // white cloth wraps across the lower half, with grey shading
-        g.fillStyle = '#e9eaee'; g.fillRect(-2, 60, 100, 13); g.fillRect(-2, 78, 100, 12);
-        g.fillStyle = 'rgba(120,128,140,0.55)'; g.fillRect(-2, 70, 100, 3); g.fillRect(-2, 87, 100, 3);
+        g.save(); g.translate(48, 48); g.rotate(-0.06); g.translate(-48, -48); // the white cloth wrap across the bottom, with grey shading
+        g.fillStyle = '#eef0f2'; g.fillRect(-2, 82, 100, 16);
+        g.fillStyle = 'rgba(120,128,140,0.5)'; g.fillRect(-2, 82, 100, 3);
         g.restore();
-        g.fillStyle = '#f2f3f5'; // spiky white hair fringe along the top rim
-        g.beginPath(); g.moveTo(-2, 16);
-        for (let x = -2, i = 0; x < 98; x += 12, i++) { g.lineTo(x + 6, -2 - (i % 2) * 2); g.lineTo(x + 12, 14); }
+        g.fillStyle = '#f2f3f5'; // spiky silver hair along the top rim, with grey shade strokes
+        g.beginPath(); g.moveTo(-2, 20);
+        for (let x = -2, i = 0; x < 98; x += 13, i++) { g.lineTo(x + 6, -4); g.lineTo(x + 13, 18 - (i % 2) * 5); }
         g.lineTo(98, -2); g.lineTo(-2, -2); g.closePath(); g.fill();
+        g.strokeStyle = 'rgba(140,148,160,0.7)'; g.lineWidth = 2;
+        for (const x of [16, 42, 68]) { g.beginPath(); g.moveTo(x, 2); g.lineTo(x + 5, 13); g.stroke(); }
       };
       const uniform = (g) => {
         g.strokeStyle = 'rgba(0,0,0,0.28)'; g.lineWidth = 5; // dark fold lines in the green cloth
         for (const x of [26, 62]) { g.beginPath(); g.moveTo(x, -2); g.lineTo(x - 5, 98); g.stroke(); }
         g.fillStyle = 'rgba(242,243,245,0.95)'; g.fillRect(-2, 40, 100, 15); // the white haori band
       };
-      list = [beadCanvas('#8a5a3b', 1, mask), beadCanvas(spec.color2 || '#17573a', 1, uniform)];
+      list = [beadCanvas('#f2c894', 1, face), beadCanvas(spec.color2 || '#17573a', 1, uniform)];
       break; }
     case 'muzan': { // むざん: white hat bead with a black band + black bead with wavy hair strands and a red eye, alternating
       const hat = (g) => {
@@ -561,7 +566,7 @@ function skinSpec(id) {
     else if (k === 551) spec = { color: '#f6a8c1', pat: 'mitsuri', accent: '#a8e063' }; // みつり: pink braid bead + pink-to-green tip bead, alternating
     else if (k === 552) spec = { color: '#f2ede4', pat: 'muzan', accent: '#191922', color2: '#14141a' }; // むざん: white hat bead with black band + black hair bead with red eye, alternating
     else if (k === 553) spec = { color: '#f7f8fa', pat: 'hachiware', accent: '#5b84ae', color2: '#f7f8fa' }; // はちわれ: white face bead with a blue head patch and pink cheeks + white bead with a blue tail patch, alternating
-    else if (k === 554) spec = { color: '#e9eaee', pat: 'sanemi', accent: '#b0825a', color2: '#17573a' }; // さねみ: brown mask head bead + dark green uniform bead with a white haori band, alternating
+    else if (k === 554) spec = { color: '#e9eaee', pat: 'sanemi', accent: '#b0825a', color2: '#17573a' }; // さねみ: face head bead + dark green uniform bead with a white haori band, alternating
     else { // cross sets: gold/silver/gray/white x the 9 hues, and the 9 hues x gold/silver/gray/white
       const hues = [0, 30, 55, 85, 130, 178, 222, 272, 318];
       const tones = [
