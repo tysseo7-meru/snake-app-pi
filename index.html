@@ -113,7 +113,7 @@
 <body>
 <canvas id="game"></canvas>
 
-<div id="status" class="hud"><span id="lenLabel">長さ</span> <b id="lenNow">0</b><span id="x2Tag" style="color:#ffd75e;font-weight:700"></span>　<span id="rankLabel">順位</span> <b id="rankNow">-</b><span id="onNow"></span></div>
+<div id="status" class="hud"><span id="lenLabel">長さ</span> <b id="lenNow">0</b>　<span id="rankLabel">順位</span> <b id="rankNow">-</b><span id="onNow"></span></div>
 <div id="board" class="hud"><h4 id="boardTitle">ランキング</h4><div id="boardRows"></div></div>
 <div id="feed" class="hud"></div>
 <div id="verTag"></div>
@@ -143,7 +143,7 @@
   <div class="langrow"><button class="langbtn bgmbtn">BGM：オン</button><button class="langbtn" id="scopeSwitch">スコープ：オフ</button></div>
   <input id="nameIn" maxlength="12" placeholder="名前（例：アキラ）">
   <button id="playBtn">あそぶ</button>
-  <button id="boostPlayBtn" style="display:block;margin:10px auto 0;padding:10px 22px;border-radius:999px;border:1px solid #c9a227;background:rgba(201,162,39,.16);color:#ffd75e;font-size:14px;cursor:pointer">得点2倍であそぶ（0.1 Pi）</button>
+  <button id="boostPlayBtn" style="display:block;margin:10px auto 0;padding:10px 22px;border-radius:999px;border:1px solid #c9a227;background:rgba(201,162,39,.16);color:#ffd75e;font-size:14px;cursor:pointer">常時ブーストであそぶ（0.1 Pi）</button>
   <p id="payMsg" style="font-size:12px;color:#ffb3b3;min-height:16px;margin:6px 0 0"></p>
   <button id="skinBtn" style="display:block;margin:10px auto 0;padding:9px 20px;border-radius:999px;border:1px solid rgba(140,160,255,.45);background:rgba(40,60,140,.35);color:#dfe8ff;font-size:14px;cursor:pointer">模様をえらぶ</button>
   <p style="margin:14px 0 0;text-align:center"><a id="mainnetLink" href="https://snake-app-pi.pages.dev/" style="display:none;padding:10px 22px;border:1px solid #4da3ff;border-radius:999px;background:rgba(77,163,255,.14);color:#bfe0ff;font-size:14px;text-decoration:none">メインネット版で遊ぶ</a></p>
@@ -179,7 +179,7 @@
 "use strict";
 // ---------------- world constants ----------------
 const ARENA_R = 2200;            // arena radius (world units)
-const BUILD_V = 121;              // bump together with every publish; the update check below compares against the served page
+const BUILD_V = 122;              // bump together with every publish; the update check below compares against the served page
 const ORB_COUNT = 2600; // food doubled again (2026-11-10)
 const BOT_COUNT = 19; // 20 snakes in total, player included
 const BASE_SPEED = 2.35, BOOST_SPEED = 4.35;
@@ -784,7 +784,7 @@ const STR = {
         piStep1: 'Piに接続しています…', piStep2: 'Piでサインインしています…', piStep3: '確認しています…',
         piNg: 'サインインできませんでした。Piブラウザで、アプリのリンクから開いてください。',
         piHint: 'このブラウザではサインインできません。Piブラウザで開いてください。',
-        boostPlay: '得点2倍であそぶ（0.1 Pi）', testBoost: 'テスト用：得点2倍（無料）', mainnet: 'メインネット版で遊ぶ',
+        boostPlay: '常時ブーストであそぶ（0.1 Pi）', testBoost: 'テスト用：常時ブースト（無料）', mainnet: 'メインネット版で遊ぶ',
         payWait: '支払いの手続き中です…', payNg: '支払いが完了しませんでした。' },
   en: { title: 'Snake Park', desc: 'Eat the glowing orbs to grow longer. If your head touches another snake\'s body, you lose. Make others crash into you and eat the orbs they drop. Hold to boost (faster, but you slowly shrink).',
         ph: 'Name (e.g. Alex)', play: 'Play', how: 'PC: steer with the mouse, hold to boost / Phone: drag anywhere to steer (joystick), hold the button to boost. Landscape works too',
@@ -794,7 +794,7 @@ const STR = {
         piStep1: 'Connecting to Pi…', piStep2: 'Signing in with Pi…', piStep3: 'Verifying…',
         piNg: 'Could not sign in. Open this app from its link in the Pi Browser.',
         piHint: 'Sign-in is not available in this browser. Please open this app in the Pi Browser.',
-        boostPlay: 'Play with Score x2 (0.1 Pi)', testBoost: 'Test: Score x2 (free)', mainnet: 'Play the Mainnet version',
+        boostPlay: 'Play with Always Boost (0.1 Pi)', testBoost: 'Test: Always Boost (free)', mainnet: 'Play the Mainnet version',
         payWait: 'Processing your payment…', payNg: 'The payment did not complete.' }
 };
 if (!STR[LANG]) { LANG = 'en'; try { localStorage.setItem('snakeLang', LANG); } catch (e) {} } // heal a bad stored language value
@@ -930,10 +930,11 @@ function turnToward(s, dt) {
   s.ang += Math.abs(d) < m ? d : Math.sign(d) * m;
 }
 function stepSnake(s, dt) {
-  const wantBoost = s.boost && s.score > 16; // the paid/test mode no longer forces boost speed (hard to steer, Akira 2026-12-09): it doubles score gains instead
+  const freeBoost = s.isPlayer && s.alwaysBoost; // paid/test mode: always fast, never drains (Score x2 was tried in v121 and rejected by Akira the same day)
+  const wantBoost = freeBoost || (s.boost && s.score > 16);
   const sp = (wantBoost ? BOOST_SPEED : BASE_SPEED) * dt;
   s.x += Math.cos(s.ang) * sp; s.y += Math.sin(s.ang) * sp;
-  if (wantBoost) { // drain + drop crumbs
+  if (wantBoost && !freeBoost) { // drain + drop crumbs
     s.score -= 0.055 * dt;
     if (Math.random() < 0.08 * dt && orbs.length < ORB_COUNT + 500) {
       const tail = s.pts[s.pts.length - 1];
@@ -959,7 +960,7 @@ function eatOrbs(s) {
   const r = radiusOf(s) + 5;
   for (let i = orbs.length - 1; i >= 0; i--) {
     const o = orbs[i], dx = o.x - s.x, dy = o.y - s.y;
-    if (dx * dx + dy * dy < (r + o.r) * (r + o.r)) { s.score += o.val * ((s.isPlayer && s.alwaysBoost) ? 2 : 1); orbs.splice(i, 1); if (orbs.length < ORB_COUNT) { const p = randInArena(); orbs.push(makeOrb(p.x, p.y)); } }
+    if (dx * dx + dy * dy < (r + o.r) * (r + o.r)) { s.score += o.val; orbs.splice(i, 1); if (orbs.length < ORB_COUNT) { const p = randInArena(); orbs.push(makeOrb(p.x, p.y)); } }
   }
 }
 function deathDrop(score, orbCount) { // {v, extra}: the first `extra` orbs are worth v+1, the rest v — so the drop total follows T(score): ~26+score up to the cap, then +30*sqrt(overage), diminishing but never decreasing
@@ -1690,7 +1691,7 @@ function renderGlobalScoresFallback() {
 
 // ---------------- screens ----------------
 const startScr = document.getElementById('startScr'), overScr = document.getElementById('overScr');
-let startBoostMode = false; // one-game Score x2, set by the paid button
+let startBoostMode = false; // one-game Always Boost, set by the paid button
 const TEST_BOOST = new URLSearchParams(location.search).get('testboost') === '1'; // hidden test switch: ?testboost=1
 // Daily usage counting (GA cannot see Pi Browser play): one record per game
 // start in the snakePlays collection — JST date, player key, name, country.
@@ -1730,7 +1731,7 @@ async function gameApi(payload) {
 function recordPlay() {
   try {
     if (typeof piUser !== 'undefined' && piUser && piUser.username) {
-      serverPlayPromise = gameApi({ action: 'start', country: myCountry || '', x2: !!((player && player.alwaysBoost) || TEST_BOOST) }).then(j => (j && j.playId) || null).catch(() => null);
+      serverPlayPromise = gameApi({ action: 'start', country: myCountry || '' }).then(j => (j && j.playId) || null).catch(() => null);
       return;
     }
     if (!fbDb || !myId) return;
@@ -1772,7 +1773,7 @@ function startGame() {
   recordPlay(); // daily usage counting: one record per game start
   if (player) player.graceUntil = performance.now() + 4000; // spawn protection: cannot die for the first 4 s
   startBoostMode = false; // the unlock lasts for this one game only
-  document.getElementById('x2Tag').textContent = (player && player.alwaysBoost) ? ' ×2' : '';
+  boostBtn.classList.toggle('on', !!(player && player.alwaysBoost));
   bgmStart();
   demoMode = false;
   running = true;
@@ -1873,14 +1874,14 @@ async function postJson(path, obj) {
   }
   return r.json().catch(() => ({}));
 }
-// ---------------- Score x2: 0.1 Pi for one game (plus a free test link) ----------------
+// ---------------- Always Boost: 0.1 Pi for one game (plus a free test link) ----------------
 function startBoostGame() { startBoostMode = true; startGame(); }
 document.getElementById('boostPlayBtn').addEventListener('click', () => {
   const msg = document.getElementById('payMsg');
   if (!window.Pi || typeof Pi.createPayment !== 'function') { msg.textContent = T('payNg'); return; }
   msg.textContent = T('payWait');
   try {
-    Pi.createPayment({ amount: 0.1, memo: 'Snake Park: Score x2 (one game)', metadata: { feature: 'always_boost_one_game' } }, {
+    Pi.createPayment({ amount: 0.1, memo: 'Snake Park: Always Boost (one game)', metadata: { feature: 'always_boost_one_game' } }, {
       onReadyForServerApproval: async paymentId => { try { await postJson('/api/approve', { paymentId }); } catch (e) { showErr('approve: ' + e.message); } },
       onReadyForServerCompletion: async (paymentId, txid) => {
         try { await postJson('/api/complete', { paymentId, txid }); msg.textContent = ''; startBoostGame(); }
