@@ -180,7 +180,7 @@
 "use strict";
 // ---------------- world constants ----------------
 const ARENA_R = 2200;            // arena radius (world units)
-const BUILD_V = 138;              // bump together with every publish; the update check below compares against the served page
+const BUILD_V = 139;              // bump together with every publish; the update check below compares against the served page
 const ORB_COUNT = 2600; // food doubled again (2026-11-10)
 const BOT_COUNT = 19; // 20 snakes in total, player included
 const BASE_SPEED = 2.35, BOOST_SPEED = 4.35;
@@ -377,15 +377,16 @@ function buildSprites(color, spec) {
         g.strokeStyle = A; g.lineWidth = 4; g.lineJoin = 'round'; g.lineCap = 'round'; // jagged scars: forehead (under the hairline) and one across the cheek
         g.beginPath(); g.moveTo(10, 38); g.lineTo(24, 45); g.lineTo(36, 38); g.lineTo(50, 46); g.lineTo(62, 39); g.lineTo(76, 45); g.stroke();
         g.beginPath(); g.moveTo(12, 68); g.lineTo(26, 76); g.lineTo(38, 69); g.lineTo(52, 78); g.stroke();
-        for (const cx of [31, 65]) { // eyes as in Akira's image: oval with a thick upper lid that sweeps up into a sharp point at the face-left end of each eye, violet iris riding high (white showing below)
+        for (const cx of [31, 65]) { // eyes as in Akira's image: oval with a thick upper lid (his brow) sweeping up into a sharp point at each eye's OUTER end, violet iris riding high (white showing below). The right eye's brow first pointed the wrong way; Akira marked the right direction with a red line (2026-12-10)
+          const s = cx < 48 ? -1 : 1; // direction of this eye's outer end
           g.beginPath(); g.fillStyle = '#f7f8fa'; g.ellipse(cx, 58, 15, 12.5, 0, 0, 6.29); g.fill();
           g.lineWidth = 3; g.strokeStyle = '#14151a'; g.stroke();
           g.beginPath(); g.fillStyle = '#7b2d8b'; g.arc(cx - 1, 55, 6.6, 0, 6.29); g.fill();
           g.beginPath(); g.fillStyle = '#0c0c10'; g.ellipse(cx - 1, 55, 2.4, 5, 0, 0, 6.29); g.fill();
-          g.strokeStyle = '#14151a'; g.lineWidth = 6; g.lineCap = 'round'; // the thick lid line along the top, rising toward face-left
-          g.beginPath(); g.moveTo(cx + 13, 53); g.quadraticCurveTo(cx, 44, cx - 13, 45); g.stroke();
-          g.beginPath(); g.fillStyle = '#14151a'; // the sharp point at the face-left end
-          g.moveTo(cx - 9, 41); g.lineTo(cx - 21, 38); g.lineTo(cx - 12, 50); g.closePath(); g.fill();
+          g.strokeStyle = '#14151a'; g.lineWidth = 6; g.lineCap = 'round'; // the thick lid line along the top, rising toward the outer end
+          g.beginPath(); g.moveTo(cx - s * 13, 53); g.quadraticCurveTo(cx, 44, cx + s * 13, 45); g.stroke();
+          g.beginPath(); g.fillStyle = '#14151a'; // the sharp point at the outer end
+          g.moveTo(cx + s * 9, 41); g.lineTo(cx + s * 21, 38); g.lineTo(cx + s * 12, 50); g.closePath(); g.fill();
         }
         // (no white cloth wrap: removed at Akira's instruction 2026-12-09, filled with the skin colour)
         g.fillStyle = '#f2f3f5'; // the white hair: a deep spiky fringe across the whole top
