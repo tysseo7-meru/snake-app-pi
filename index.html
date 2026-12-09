@@ -180,7 +180,7 @@
 "use strict";
 // ---------------- world constants ----------------
 const ARENA_R = 2200;            // arena radius (world units)
-const BUILD_V = 140;              // bump together with every publish; the update check below compares against the served page
+const BUILD_V = 141;              // bump together with every publish; the update check below compares against the served page
 const ORB_COUNT = 2600; // food doubled again (2026-11-10)
 const BOT_COUNT = 19; // 20 snakes in total, player included
 const BASE_SPEED = 2.35, BOOST_SPEED = 4.35;
@@ -388,16 +388,16 @@ function buildSprites(color, spec) {
           g.beginPath(); g.fillStyle = '#14151a'; // the sharp point at the outer end
           g.moveTo(cx + s * 9, 53); g.lineTo(cx + s * 21, 50); g.lineTo(cx + s * 12, 62); g.closePath(); g.fill();
         }
-        g.fillStyle = '#f2f3f5'; // the white hair: a deep spiky fringe across the whole top, lengthened to match the eye shift
-        g.beginPath(); g.moveTo(-2, 42);
-        for (let x = -2, i = 0; x < 98; x += 12, i++) { g.lineTo(x + 6, -6); g.lineTo(x + 12, 40 - (i % 2) * 9); }
+        g.fillStyle = '#f2f3f5'; // the white hair: a deep spiky fringe across the whole top, long enough to hang over the brows (Akira, 2026-12-10)
+        g.beginPath(); g.moveTo(-2, 50);
+        for (let x = -2, i = 0; x < 98; x += 12, i++) { g.lineTo(x + 6, -6); g.lineTo(x + 12, 56 - (i % 2) * 8); }
         g.lineTo(98, -2); g.lineTo(-2, -2); g.closePath(); g.fill();
         g.fillStyle = '#dfe3e8'; // a second, shorter layer of spikes for volume
-        g.beginPath(); g.moveTo(-2, 34);
-        for (let x = -2, i = 0; x < 98; x += 16, i++) { g.lineTo(x + 8, 2); g.lineTo(x + 16, 32 - (i % 2) * 6); }
+        g.beginPath(); g.moveTo(-2, 42);
+        for (let x = -2, i = 0; x < 98; x += 16, i++) { g.lineTo(x + 8, 2); g.lineTo(x + 16, 46 - (i % 2) * 6); }
         g.lineTo(98, -2); g.lineTo(-2, -2); g.closePath(); g.fill();
         g.strokeStyle = 'rgba(140,148,160,0.8)'; g.lineWidth = 2; // shade strokes in the hair
-        for (const [x, y] of [[14, 6], [30, 16], [48, 5], [64, 15], [82, 6]]) { g.beginPath(); g.moveTo(x, y); g.lineTo(x + 6, y + 13); g.stroke(); }
+        for (const [x, y] of [[14, 8], [30, 20], [48, 7], [64, 19], [82, 8]]) { g.beginPath(); g.moveTo(x, y); g.lineTo(x + 6, y + 15); g.stroke(); }
       };
       const uniform = (g) => { // plain dark green with fold lines only: the white band was removed at Akira's instruction (2026-12-09)
         g.strokeStyle = 'rgba(0,0,0,0.28)'; g.lineWidth = 5; // dark fold lines in the green cloth
