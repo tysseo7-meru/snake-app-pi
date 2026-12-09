@@ -180,7 +180,7 @@
 "use strict";
 // ---------------- world constants ----------------
 const ARENA_R = 2200;            // arena radius (world units)
-const BUILD_V = 126;              // bump together with every publish; the update check below compares against the served page
+const BUILD_V = 127;              // bump together with every publish; the update check below compares against the served page
 const ORB_COUNT = 2600; // food doubled again (2026-11-10)
 const BOT_COUNT = 19; // 20 snakes in total, player included
 const BASE_SPEED = 2.35, BOOST_SPEED = 4.35;
@@ -1788,14 +1788,14 @@ function gameOver() {
   syncScopeUi();
   boostBtn.classList.remove('on');
   const boostBonusEl = document.getElementById('overBonus');
-  if (player.alwaysBoost && player.score > 0) { // Always Boost bonus: the score doubles here, at game over, not during play
-    const rawPts = Math.floor(player.score);
+  const rawPts = Math.floor(player.score); // the length actually reached in the game; 'Final length' shows this, not the doubled score (Akira, 2026-12-09)
+  overRawPts = rawPts;
+  if (player.alwaysBoost && player.score > 0) { // Always Boost bonus: the recorded score doubles here, at game over, not during play
     player.score *= 2;
     boostBonusEl.textContent = T('boostBonus').replace('{a}', rawPts).replace('{b}', Math.floor(player.score));
     boostBonusEl.style.display = 'block';
   } else boostBonusEl.style.display = 'none';
-  try { document.getElementById('lenNow').textContent = Math.floor(player.score); } catch (e) {} // the loop has stopped, so refresh the HUD length once here (it must match the final length)
-  document.getElementById('overStats').textContent = T('finalLen') + Math.floor(player.score);
+  document.getElementById('overStats').textContent = T('finalLen') + rawPts;
   setTimeout(() => overScr.classList.remove('hidden'), 650); // show the screen first: scoring must never block it
   try { recordHighScore(); } catch (e) {}
   try { recordFinalScore(); } catch (e) {}
@@ -1965,8 +1965,9 @@ function reshowLastErr() { // the wallet sheet covers the game while paying, so 
     localStorage.removeItem('snakeLastErr'); localStorage.removeItem('snakeLastErrAt');
   } catch (e) {}
 }
+let overRawPts = null; // set by gameOver(): the pre-bonus length the game-over screen must show
 function forceOverlay() {
-  try { document.getElementById('overStats').textContent = T('finalLen') + Math.floor(player.score); } catch (e) {}
+  try { document.getElementById('overStats').textContent = T('finalLen') + (overRawPts != null ? overRawPts : Math.floor(player.score)); } catch (e) {}
   try { renderHighScores(); } catch (e) {}
   overScr.classList.remove('hidden');
 }
