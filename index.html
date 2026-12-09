@@ -113,7 +113,7 @@
 <body>
 <canvas id="game"></canvas>
 
-<div id="status" class="hud"><span id="lenLabel">長さ</span> <b id="lenNow">0</b>　<span id="rankLabel">順位</span> <b id="rankNow">-</b><span id="onNow"></span></div>
+<div id="status" class="hud"><span id="lenLabel">長さ</span> <b id="lenNow">0</b><span id="x2Tag" style="color:#ffd75e;font-weight:700"></span>　<span id="rankLabel">順位</span> <b id="rankNow">-</b><span id="onNow"></span></div>
 <div id="board" class="hud"><h4 id="boardTitle">ランキング</h4><div id="boardRows"></div></div>
 <div id="feed" class="hud"></div>
 <div id="verTag"></div>
@@ -179,7 +179,7 @@
 "use strict";
 // ---------------- world constants ----------------
 const ARENA_R = 2200;            // arena radius (world units)
-const BUILD_V = 122;              // bump together with every publish; the update check below compares against the served page
+const BUILD_V = 123;              // bump together with every publish; the update check below compares against the served page
 const ORB_COUNT = 2600; // food doubled again (2026-11-10)
 const BOT_COUNT = 19; // 20 snakes in total, player included
 const BASE_SPEED = 2.35, BOOST_SPEED = 4.35;
@@ -930,7 +930,7 @@ function turnToward(s, dt) {
   s.ang += Math.abs(d) < m ? d : Math.sign(d) * m;
 }
 function stepSnake(s, dt) {
-  const freeBoost = s.isPlayer && s.alwaysBoost; // paid/test mode: always fast, never drains (Score x2 was tried in v121 and rejected by Akira the same day)
+  const freeBoost = s.isPlayer && s.alwaysBoost; // paid/test mode: always fast, never drains, and food gains are doubled (Akira's design, settled 2026-12-09)
   const wantBoost = freeBoost || (s.boost && s.score > 16);
   const sp = (wantBoost ? BOOST_SPEED : BASE_SPEED) * dt;
   s.x += Math.cos(s.ang) * sp; s.y += Math.sin(s.ang) * sp;
@@ -960,7 +960,7 @@ function eatOrbs(s) {
   const r = radiusOf(s) + 5;
   for (let i = orbs.length - 1; i >= 0; i--) {
     const o = orbs[i], dx = o.x - s.x, dy = o.y - s.y;
-    if (dx * dx + dy * dy < (r + o.r) * (r + o.r)) { s.score += o.val; orbs.splice(i, 1); if (orbs.length < ORB_COUNT) { const p = randInArena(); orbs.push(makeOrb(p.x, p.y)); } }
+    if (dx * dx + dy * dy < (r + o.r) * (r + o.r)) { s.score += o.val * ((s.isPlayer && s.alwaysBoost) ? 2 : 1); orbs.splice(i, 1); if (orbs.length < ORB_COUNT) { const p = randInArena(); orbs.push(makeOrb(p.x, p.y)); } }
   }
 }
 function deathDrop(score, orbCount) { // {v, extra}: the first `extra` orbs are worth v+1, the rest v — so the drop total follows T(score): ~26+score up to the cap, then +30*sqrt(overage), diminishing but never decreasing
@@ -1731,7 +1731,7 @@ async function gameApi(payload) {
 function recordPlay() {
   try {
     if (typeof piUser !== 'undefined' && piUser && piUser.username) {
-      serverPlayPromise = gameApi({ action: 'start', country: myCountry || '' }).then(j => (j && j.playId) || null).catch(() => null);
+      serverPlayPromise = gameApi({ action: 'start', country: myCountry || '', x2: !!((player && player.alwaysBoost) || TEST_BOOST) }).then(j => (j && j.playId) || null).catch(() => null);
       return;
     }
     if (!fbDb || !myId) return;
@@ -1774,6 +1774,7 @@ function startGame() {
   if (player) player.graceUntil = performance.now() + 4000; // spawn protection: cannot die for the first 4 s
   startBoostMode = false; // the unlock lasts for this one game only
   boostBtn.classList.toggle('on', !!(player && player.alwaysBoost));
+  document.getElementById('x2Tag').textContent = (player && player.alwaysBoost) ? ' ×2' : '';
   bgmStart();
   demoMode = false;
   running = true;
