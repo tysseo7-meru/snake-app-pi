@@ -180,7 +180,7 @@
 "use strict";
 // ---------------- world constants ----------------
 const ARENA_R = 2200;            // arena radius (world units)
-const BUILD_V = 135;              // bump together with every publish; the update check below compares against the served page
+const BUILD_V = 137;              // bump together with every publish; the update check below compares against the served page
 const ORB_COUNT = 2600; // food doubled again (2026-11-10)
 const BOT_COUNT = 19; // 20 snakes in total, player included
 const BASE_SPEED = 2.35, BOOST_SPEED = 4.35;
@@ -403,7 +403,7 @@ function buildSprites(color, spec) {
         g.strokeStyle = 'rgba(0,0,0,0.28)'; g.lineWidth = 5; // dark fold lines in the green cloth
         for (const x of [26, 62]) { g.beginPath(); g.moveTo(x, -2); g.lineTo(x - 5, 98); g.stroke(); }
       };
-      const faceR = (g) => { g.save(); g.translate(48, 48); g.rotate(Math.PI / 2); g.translate(-48, -48); face(g); g.restore(); }; // the head bead is baked rotated 90 degrees to the right (Akira's instruction 2026-12-09)
+      const faceR = (g) => { g.save(); g.translate(48, 48); g.rotate(Math.PI / 2); g.scale(-1, 1); g.translate(-48, -48); face(g); g.restore(); }; // the head bead is baked rotated 90 degrees to the right and mirrored left-right (Akira's instructions 2026-12-09: rotate right, then 'left and right reversed'; flipping the eye tilts instead made them droop, so the mirror is in the bake)
       list = [beadCanvas('#f2c894', 1, faceR), beadCanvas(spec.color2 || '#17573a', 1, uniform)];
       break; }
     case 'muzan': { // むざん: white hat bead with a black band + black bead with wavy hair strands and a red eye, alternating
