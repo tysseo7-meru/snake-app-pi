@@ -180,7 +180,7 @@
 "use strict";
 // ---------------- world constants ----------------
 const ARENA_R = 2200;            // arena radius (world units)
-const BUILD_V = 139;              // bump together with every publish; the update check below compares against the served page
+const BUILD_V = 140;              // bump together with every publish; the update check below compares against the served page
 const ORB_COUNT = 2600; // food doubled again (2026-11-10)
 const BOT_COUNT = 19; // 20 snakes in total, player included
 const BASE_SPEED = 2.35, BOOST_SPEED = 4.35;
@@ -373,32 +373,31 @@ function buildSprites(color, spec) {
       list = [beadCanvas(color, 1, faceR), beadCanvas(spec.color2 || '#f7f8fa', 1, tail)];
       break; }
     case 'sanemi': { // さねみ: face head bead (skin, spiky silver hair, sharp purple eyes, jagged scars) + plain dark green uniform bead, alternating
-      const face = (g) => { // the head bead, from Akira's face image (2026-12-09): skin bead, a full head of spiky white hair, jagged scars, big sharp eyes with purple irises, white cloth wrap at the bottom
-        g.strokeStyle = A; g.lineWidth = 4; g.lineJoin = 'round'; g.lineCap = 'round'; // jagged scars: forehead (under the hairline) and one across the cheek
-        g.beginPath(); g.moveTo(10, 38); g.lineTo(24, 45); g.lineTo(36, 38); g.lineTo(50, 46); g.lineTo(62, 39); g.lineTo(76, 45); g.stroke();
-        g.beginPath(); g.moveTo(12, 68); g.lineTo(26, 76); g.lineTo(38, 69); g.lineTo(52, 78); g.stroke();
-        for (const cx of [31, 65]) { // eyes as in Akira's image: oval with a thick upper lid (his brow) sweeping up into a sharp point at each eye's OUTER end, violet iris riding high (white showing below). The right eye's brow first pointed the wrong way; Akira marked the right direction with a red line (2026-12-10)
+      const face = (g) => { // the head bead, from Akira's face image (2026-12-09): skin bead, a full head of spiky white hair, jagged scars, big sharp eyes with purple irises. Eyes+brows sit half an eye toward the travel direction and the hair is longer by the same amount (Akira, 2026-12-10)
+        g.strokeStyle = A; g.lineWidth = 4; g.lineJoin = 'round'; g.lineCap = 'round'; // jagged scars: forehead (under the hairline) and one across the cheek below the eyes
+        g.beginPath(); g.moveTo(10, 42); g.lineTo(24, 49); g.lineTo(36, 42); g.lineTo(50, 50); g.lineTo(62, 43); g.lineTo(76, 49); g.stroke();
+        g.beginPath(); g.moveTo(20, 85); g.lineTo(34, 91); g.lineTo(46, 85); g.lineTo(60, 92); g.stroke();
+        for (const cx of [31, 65]) { // eyes as in Akira's image: oval with a thick upper lid (his brow) sweeping up into a sharp point at each eye's OUTER end, violet iris riding high (white showing below)
           const s = cx < 48 ? -1 : 1; // direction of this eye's outer end
-          g.beginPath(); g.fillStyle = '#f7f8fa'; g.ellipse(cx, 58, 15, 12.5, 0, 0, 6.29); g.fill();
+          g.beginPath(); g.fillStyle = '#f7f8fa'; g.ellipse(cx, 70, 15, 12.5, 0, 0, 6.29); g.fill();
           g.lineWidth = 3; g.strokeStyle = '#14151a'; g.stroke();
-          g.beginPath(); g.fillStyle = '#7b2d8b'; g.arc(cx - 1, 55, 6.6, 0, 6.29); g.fill();
-          g.beginPath(); g.fillStyle = '#0c0c10'; g.ellipse(cx - 1, 55, 2.4, 5, 0, 0, 6.29); g.fill();
+          g.beginPath(); g.fillStyle = '#7b2d8b'; g.arc(cx - 1, 67, 6.6, 0, 6.29); g.fill();
+          g.beginPath(); g.fillStyle = '#0c0c10'; g.ellipse(cx - 1, 67, 2.4, 5, 0, 0, 6.29); g.fill();
           g.strokeStyle = '#14151a'; g.lineWidth = 6; g.lineCap = 'round'; // the thick lid line along the top, rising toward the outer end
-          g.beginPath(); g.moveTo(cx - s * 13, 53); g.quadraticCurveTo(cx, 44, cx + s * 13, 45); g.stroke();
+          g.beginPath(); g.moveTo(cx - s * 13, 65); g.quadraticCurveTo(cx, 56, cx + s * 13, 57); g.stroke();
           g.beginPath(); g.fillStyle = '#14151a'; // the sharp point at the outer end
-          g.moveTo(cx + s * 9, 41); g.lineTo(cx + s * 21, 38); g.lineTo(cx + s * 12, 50); g.closePath(); g.fill();
+          g.moveTo(cx + s * 9, 53); g.lineTo(cx + s * 21, 50); g.lineTo(cx + s * 12, 62); g.closePath(); g.fill();
         }
-        // (no white cloth wrap: removed at Akira's instruction 2026-12-09, filled with the skin colour)
-        g.fillStyle = '#f2f3f5'; // the white hair: a deep spiky fringe across the whole top
-        g.beginPath(); g.moveTo(-2, 30);
-        for (let x = -2, i = 0; x < 98; x += 12, i++) { g.lineTo(x + 6, -6); g.lineTo(x + 12, 28 - (i % 2) * 9); }
+        g.fillStyle = '#f2f3f5'; // the white hair: a deep spiky fringe across the whole top, lengthened to match the eye shift
+        g.beginPath(); g.moveTo(-2, 42);
+        for (let x = -2, i = 0; x < 98; x += 12, i++) { g.lineTo(x + 6, -6); g.lineTo(x + 12, 40 - (i % 2) * 9); }
         g.lineTo(98, -2); g.lineTo(-2, -2); g.closePath(); g.fill();
         g.fillStyle = '#dfe3e8'; // a second, shorter layer of spikes for volume
-        g.beginPath(); g.moveTo(-2, 22);
-        for (let x = -2, i = 0; x < 98; x += 16, i++) { g.lineTo(x + 8, 2); g.lineTo(x + 16, 20 - (i % 2) * 6); }
+        g.beginPath(); g.moveTo(-2, 34);
+        for (let x = -2, i = 0; x < 98; x += 16, i++) { g.lineTo(x + 8, 2); g.lineTo(x + 16, 32 - (i % 2) * 6); }
         g.lineTo(98, -2); g.lineTo(-2, -2); g.closePath(); g.fill();
         g.strokeStyle = 'rgba(140,148,160,0.8)'; g.lineWidth = 2; // shade strokes in the hair
-        for (const [x, y] of [[14, 4], [30, 12], [48, 3], [64, 11], [82, 4]]) { g.beginPath(); g.moveTo(x, y); g.lineTo(x + 6, y + 11); g.stroke(); }
+        for (const [x, y] of [[14, 6], [30, 16], [48, 5], [64, 15], [82, 6]]) { g.beginPath(); g.moveTo(x, y); g.lineTo(x + 6, y + 13); g.stroke(); }
       };
       const uniform = (g) => { // plain dark green with fold lines only: the white band was removed at Akira's instruction (2026-12-09)
         g.strokeStyle = 'rgba(0,0,0,0.28)'; g.lineWidth = 5; // dark fold lines in the green cloth
