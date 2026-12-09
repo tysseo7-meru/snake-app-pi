@@ -180,7 +180,7 @@
 "use strict";
 // ---------------- world constants ----------------
 const ARENA_R = 2200;            // arena radius (world units)
-const BUILD_V = 132;              // bump together with every publish; the update check below compares against the served page
+const BUILD_V = 133;              // bump together with every publish; the update check below compares against the served page
 const ORB_COUNT = 2600; // food doubled again (2026-11-10)
 const BOT_COUNT = 19; // 20 snakes in total, player included
 const BASE_SPEED = 2.35, BOOST_SPEED = 4.35;
@@ -372,7 +372,7 @@ function buildSprites(color, spec) {
       dir = true; rot = Math.PI; // beads rotate with the travel direction; the blue patch points toward the TAIL (Akira corrected 2026-12-08: even rightward travel was reversed with the patch toward the head). Same convention as Rengoku's flames streaming backward.
       list = [beadCanvas(color, 1, faceR), beadCanvas(spec.color2 || '#f7f8fa', 1, tail)];
       break; }
-    case 'sanemi': { // さねみ: face head bead (skin, spiky silver hair, sharp purple eyes, jagged scars, white cloth wrap) + dark green uniform bead with a white haori band, alternating
+    case 'sanemi': { // さねみ: face head bead (skin, spiky silver hair, sharp purple eyes, jagged scars, white cloth wrap) + plain dark green uniform bead, alternating
       const face = (g) => { // the head bead, from Akira's face image (2026-12-09): skin bead, a full head of spiky white hair, jagged scars, big sharp eyes with purple irises, white cloth wrap at the bottom
         g.strokeStyle = A; g.lineWidth = 4; g.lineJoin = 'round'; g.lineCap = 'round'; // jagged scars: forehead (under the hairline) and one across the cheek
         g.beginPath(); g.moveTo(10, 38); g.lineTo(24, 45); g.lineTo(36, 38); g.lineTo(50, 46); g.lineTo(62, 39); g.lineTo(76, 45); g.stroke();
@@ -399,10 +399,9 @@ function buildSprites(color, spec) {
         g.strokeStyle = 'rgba(140,148,160,0.8)'; g.lineWidth = 2; // shade strokes in the hair
         for (const [x, y] of [[14, 4], [30, 12], [48, 3], [64, 11], [82, 4]]) { g.beginPath(); g.moveTo(x, y); g.lineTo(x + 6, y + 11); g.stroke(); }
       };
-      const uniform = (g) => {
+      const uniform = (g) => { // plain dark green with fold lines only: the white band was removed at Akira's instruction (2026-12-09)
         g.strokeStyle = 'rgba(0,0,0,0.28)'; g.lineWidth = 5; // dark fold lines in the green cloth
         for (const x of [26, 62]) { g.beginPath(); g.moveTo(x, -2); g.lineTo(x - 5, 98); g.stroke(); }
-        g.fillStyle = 'rgba(242,243,245,0.95)'; g.fillRect(-2, 40, 100, 15); // the white haori band
       };
       const faceR = (g) => { g.save(); g.translate(48, 48); g.rotate(Math.PI / 2); g.translate(-48, -48); face(g); g.restore(); }; // the head bead is baked rotated 90 degrees to the right (Akira's instruction 2026-12-09)
       list = [beadCanvas('#f2c894', 1, faceR), beadCanvas(spec.color2 || '#17573a', 1, uniform)];
@@ -571,7 +570,7 @@ function skinSpec(id) {
     else if (k === 551) spec = { color: '#f6a8c1', pat: 'mitsuri', accent: '#a8e063' }; // みつり: pink braid bead + pink-to-green tip bead, alternating
     else if (k === 552) spec = { color: '#f2ede4', pat: 'muzan', accent: '#191922', color2: '#14141a' }; // むざん: white hat bead with black band + black hair bead with red eye, alternating
     else if (k === 553) spec = { color: '#f7f8fa', pat: 'hachiware', accent: '#5b84ae', color2: '#f7f8fa' }; // はちわれ: white face bead with a blue head patch and pink cheeks + white bead with a blue tail patch, alternating
-    else if (k === 554) spec = { color: '#e9eaee', pat: 'sanemi', accent: '#b0825a', color2: '#17573a' }; // さねみ: face head bead + dark green uniform bead with a white haori band, alternating
+    else if (k === 554) spec = { color: '#e9eaee', pat: 'sanemi', accent: '#b0825a', color2: '#17573a' }; // さねみ: face head bead + plain dark green uniform bead, alternating
     else { // cross sets: gold/silver/gray/white x the 9 hues, and the 9 hues x gold/silver/gray/white
       const hues = [0, 30, 55, 85, 130, 178, 222, 272, 318];
       const tones = [
