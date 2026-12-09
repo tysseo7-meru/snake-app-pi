@@ -113,7 +113,7 @@
 <body>
 <canvas id="game"></canvas>
 
-<div id="status" class="hud"><span id="lenLabel">長さ</span> <b id="lenNow">0</b><span id="x2Tag" style="color:#ffd75e;font-weight:700"></span>　<span id="rankLabel">順位</span> <b id="rankNow">-</b><span id="onNow"></span></div>
+<div id="status" class="hud"><span id="lenLabel">長さ</span> <b id="lenNow">0</b>　<span id="rankLabel">順位</span> <b id="rankNow">-</b><span id="onNow"></span></div>
 <div id="board" class="hud"><h4 id="boardTitle">ランキング</h4><div id="boardRows"></div></div>
 <div id="feed" class="hud"></div>
 <div id="verTag"></div>
@@ -169,6 +169,7 @@
 <div id="overScr" class="screen hidden">
   <h1 id="overTxt">ゲームオーバー</h1>
   <div id="overStats"></div>
+  <div id="overBonus" style="display:none;color:#ffd75e;font-weight:700;font-size:18px;margin-top:4px"></div>
   <div id="overTickets"></div>
   <div id="hsBox"><h3 id="hsTitle">ハイスコア</h3><div id="hsList"></div></div>
   <button id="againBtn">トップ画面へ</button>
@@ -179,7 +180,7 @@
 "use strict";
 // ---------------- world constants ----------------
 const ARENA_R = 2200;            // arena radius (world units)
-const BUILD_V = 123;              // bump together with every publish; the update check below compares against the served page
+const BUILD_V = 124;              // bump together with every publish; the update check below compares against the served page
 const ORB_COUNT = 2600; // food doubled again (2026-11-10)
 const BOT_COUNT = 19; // 20 snakes in total, player included
 const BASE_SPEED = 2.35, BOOST_SPEED = 4.35;
@@ -779,7 +780,7 @@ const STR = {
   ja: { title: 'Snake Park', desc: '光る粒を食べて長くなろう。他の蛇の体に頭が当たると負け。逆に、自分の体に当てさせれば相手が粒になって食べられる。押している間はブースト（速くなる代わりに少しずつ短くなる）。',
         ph: '名前（例：アキラ）', play: 'あそぶ', how: 'PC：マウスで向き、押している間ブースト／ スマホ：触れた所からドラッグで向き（スティック操作）、右下ボタン長押しでブースト。横画面でも遊べます',
         len: '長さ', rank: '順位', board: 'ランキング', boost: 'ブースト', over: 'ゲームオーバー', again: 'トップ画面へ', priv: 'プライバシーポリシー', tos: '利用規約', skBtn: '模様をえらぶ', skTitle: 'ヘビの模様', skTabOwned: '着せ替え', skTabAll: '手に入れる', skOrderOld: '古い順', skOrderNew: '新しい順', skEyeOn: '目玉：オン', skEyeOff: '目玉：オフ', skClose: '閉じる', skMore: 'もっと見る', skEquip: 'つける', skEquipped: '使用中', skRandom: 'ランダム', skInfo: 'ベスト {best}点／チケット {bal}枚', skShopInfo: 'チケット {bal}枚', skTicketHint: 'ゲームで{step}点ごとにチケット1枚もらえます', skGot: 'チケット{n}枚ゲット！', skGet: 'チケット1枚で手に入れる', skGetConfirm: 'チケット1枚を使う', skNoTicket: 'チケットがありません',
-        finalLen: '最終の長さ： ', you: 'あなた', youDown: 'あなたは倒れた…', down: ' が倒れた', by: '（', byEnd: '）',
+        finalLen: '最終の長さ： ', boostBonus: '常時ブーストモードボーナスで2倍になりました！', you: 'あなた', youDown: 'あなたは倒れた…', down: ' が倒れた', by: '（', byEnd: '）',
         bgmOn: 'BGM：オン', bgmOff: 'BGM：オフ', scopeOn: 'スコープ：オン', scopeOff: 'スコープ：オフ', online: 'オンライン', hs: 'ハイスコア', hsAll: 'みんなのハイスコア',
         piStep1: 'Piに接続しています…', piStep2: 'Piでサインインしています…', piStep3: '確認しています…',
         piNg: 'サインインできませんでした。Piブラウザで、アプリのリンクから開いてください。',
@@ -789,7 +790,7 @@ const STR = {
   en: { title: 'Snake Park', desc: 'Eat the glowing orbs to grow longer. If your head touches another snake\'s body, you lose. Make others crash into you and eat the orbs they drop. Hold to boost (faster, but you slowly shrink).',
         ph: 'Name (e.g. Alex)', play: 'Play', how: 'PC: steer with the mouse, hold to boost / Phone: drag anywhere to steer (joystick), hold the button to boost. Landscape works too',
         len: 'Length', rank: 'Rank', board: 'Ranking', boost: 'BOOST', over: 'Game Over', again: 'Back to top', priv: 'Privacy Policy', tos: 'Terms of Service', skBtn: 'Choose pattern', skTitle: 'Snake patterns', skTabOwned: 'Dress up', skTabAll: 'Get patterns', skOrderOld: 'Oldest first', skOrderNew: 'Newest first', skEyeOn: 'Eye mark: On', skEyeOff: 'Eye mark: Off', skClose: 'Close', skMore: 'Show more', skEquip: 'Use', skEquipped: 'In use', skRandom: 'Random', skInfo: 'Best {best} / tickets: {bal}', skShopInfo: 'Tickets: {bal}', skTicketHint: 'Earn 1 ticket per {step} points in a game', skGot: 'You got {n} ticket(s)!', skGet: 'Get for 1 ticket', skGetConfirm: 'Use 1 ticket', skNoTicket: 'No tickets',
-        finalLen: 'Final length: ', you: 'You', youDown: 'You went down…', down: ' went down', by: ' (by ', byEnd: ')',
+        finalLen: 'Final length: ', boostBonus: 'Always Boost bonus: your score was doubled!', you: 'You', youDown: 'You went down…', down: ' went down', by: ' (by ', byEnd: ')',
         bgmOn: 'BGM: On', bgmOff: 'BGM: Off', scopeOn: 'Scope: On', scopeOff: 'Scope: Off', online: 'Online', hs: 'High Scores', hsAll: "Everyone's High Scores",
         piStep1: 'Connecting to Pi…', piStep2: 'Signing in with Pi…', piStep3: 'Verifying…',
         piNg: 'Could not sign in. Open this app from its link in the Pi Browser.',
@@ -930,7 +931,7 @@ function turnToward(s, dt) {
   s.ang += Math.abs(d) < m ? d : Math.sign(d) * m;
 }
 function stepSnake(s, dt) {
-  const freeBoost = s.isPlayer && s.alwaysBoost; // paid/test mode: always fast, never drains, and food gains are doubled (Akira's design, settled 2026-12-09)
+  const freeBoost = s.isPlayer && s.alwaysBoost; // paid/test mode: always fast, never drains; gains are normal during play and the score doubles at game over (Akira's design, settled 2026-12-09)
   const wantBoost = freeBoost || (s.boost && s.score > 16);
   const sp = (wantBoost ? BOOST_SPEED : BASE_SPEED) * dt;
   s.x += Math.cos(s.ang) * sp; s.y += Math.sin(s.ang) * sp;
@@ -960,7 +961,7 @@ function eatOrbs(s) {
   const r = radiusOf(s) + 5;
   for (let i = orbs.length - 1; i >= 0; i--) {
     const o = orbs[i], dx = o.x - s.x, dy = o.y - s.y;
-    if (dx * dx + dy * dy < (r + o.r) * (r + o.r)) { s.score += o.val * ((s.isPlayer && s.alwaysBoost) ? 2 : 1); orbs.splice(i, 1); if (orbs.length < ORB_COUNT) { const p = randInArena(); orbs.push(makeOrb(p.x, p.y)); } }
+    if (dx * dx + dy * dy < (r + o.r) * (r + o.r)) { s.score += o.val; orbs.splice(i, 1); if (orbs.length < ORB_COUNT) { const p = randInArena(); orbs.push(makeOrb(p.x, p.y)); } }
   }
 }
 function deathDrop(score, orbCount) { // {v, extra}: the first `extra` orbs are worth v+1, the rest v — so the drop total follows T(score): ~26+score up to the cap, then +30*sqrt(overage), diminishing but never decreasing
@@ -1774,7 +1775,6 @@ function startGame() {
   if (player) player.graceUntil = performance.now() + 4000; // spawn protection: cannot die for the first 4 s
   startBoostMode = false; // the unlock lasts for this one game only
   boostBtn.classList.toggle('on', !!(player && player.alwaysBoost));
-  document.getElementById('x2Tag').textContent = (player && player.alwaysBoost) ? ' ×2' : '';
   bgmStart();
   demoMode = false;
   running = true;
@@ -1787,6 +1787,12 @@ function gameOver() {
   running = false;
   syncScopeUi();
   boostBtn.classList.remove('on');
+  const boostBonusEl = document.getElementById('overBonus');
+  if (player.alwaysBoost && player.score > 0) { // Always Boost bonus: the score doubles here, at game over, not during play
+    player.score *= 2;
+    boostBonusEl.textContent = T('boostBonus');
+    boostBonusEl.style.display = 'block';
+  } else boostBonusEl.style.display = 'none';
   document.getElementById('overStats').textContent = T('finalLen') + Math.floor(player.score);
   setTimeout(() => overScr.classList.remove('hidden'), 650); // show the screen first: scoring must never block it
   try { recordHighScore(); } catch (e) {}
@@ -1796,7 +1802,7 @@ function gameOver() {
 }
 document.getElementById('playBtn').addEventListener('click', startGame);
 // "Play again" goes back to the top screen (not a direct restart), so the
-// player chooses again each time — including the paid Score x2 button.
+// player chooses again each time — including the paid Always Boost button.
 function backToTop() {
   overScr.classList.add('hidden');
   reshowLastErr();
