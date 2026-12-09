@@ -180,7 +180,7 @@
 "use strict";
 // ---------------- world constants ----------------
 const ARENA_R = 2200;            // arena radius (world units)
-const BUILD_V = 125;              // bump together with every publish; the update check below compares against the served page
+const BUILD_V = 126;              // bump together with every publish; the update check below compares against the served page
 const ORB_COUNT = 2600; // food doubled again (2026-11-10)
 const BOT_COUNT = 19; // 20 snakes in total, player included
 const BASE_SPEED = 2.35, BOOST_SPEED = 4.35;
@@ -1794,6 +1794,7 @@ function gameOver() {
     boostBonusEl.textContent = T('boostBonus').replace('{a}', rawPts).replace('{b}', Math.floor(player.score));
     boostBonusEl.style.display = 'block';
   } else boostBonusEl.style.display = 'none';
+  try { document.getElementById('lenNow').textContent = Math.floor(player.score); } catch (e) {} // the loop has stopped, so refresh the HUD length once here (it must match the final length)
   document.getElementById('overStats').textContent = T('finalLen') + Math.floor(player.score);
   setTimeout(() => overScr.classList.remove('hidden'), 650); // show the screen first: scoring must never block it
   try { recordHighScore(); } catch (e) {}
