@@ -180,7 +180,7 @@
 "use strict";
 // ---------------- world constants ----------------
 const ARENA_R = 2200;            // arena radius (world units)
-const BUILD_V = 141;              // bump together with every publish; the update check below compares against the served page
+const BUILD_V = 142;              // bump together with every publish; the update check below compares against the served page
 const ORB_COUNT = 2600; // food doubled again (2026-11-10)
 const BOT_COUNT = 19; // 20 snakes in total, player included
 const BASE_SPEED = 2.35, BOOST_SPEED = 4.35;
@@ -1729,7 +1729,14 @@ function renderGlobalScoresFallback() {
 // ---------------- screens ----------------
 const startScr = document.getElementById('startScr'), overScr = document.getElementById('overScr');
 let startBoostMode = false; // one-game Always Boost, set by the paid button
-const TEST_BOOST = new URLSearchParams(location.search).get('testboost') === '1'; // hidden test switch: ?testboost=1
+const TEST_BOOST = (() => { // hidden test switch: ?testboost=1. Once seen it is kept in sessionStorage until the browser (tab) is closed, because opening the link from a chat sometimes drops the parameter (hksk7050's report; Akira chose session-length keeping, 2026-12-10). ?testboost=0 turns it off within the session.
+  const q = new URLSearchParams(location.search).get('testboost');
+  try {
+    if (q === '1') { sessionStorage.setItem('snakeTestBoost', '1'); return true; }
+    if (q === '0') { sessionStorage.removeItem('snakeTestBoost'); return false; }
+    return sessionStorage.getItem('snakeTestBoost') === '1';
+  } catch (e) { return q === '1'; }
+})();
 // Daily usage counting (GA cannot see Pi Browser play): one record per game
 // start in the snakePlays collection — JST date, player key, name, country.
 // Daily players = distinct player keys for that date; plays = record count.
