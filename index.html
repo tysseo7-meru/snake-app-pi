@@ -180,7 +180,7 @@
 "use strict";
 // ---------------- world constants ----------------
 const ARENA_R = 2200;            // arena radius (world units)
-const BUILD_V = 131;              // bump together with every publish; the update check below compares against the served page
+const BUILD_V = 132;              // bump together with every publish; the update check below compares against the served page
 const ORB_COUNT = 2600; // food doubled again (2026-11-10)
 const BOT_COUNT = 19; // 20 snakes in total, player included
 const BASE_SPEED = 2.35, BOOST_SPEED = 4.35;
@@ -373,27 +373,31 @@ function buildSprites(color, spec) {
       list = [beadCanvas(color, 1, faceR), beadCanvas(spec.color2 || '#f7f8fa', 1, tail)];
       break; }
     case 'sanemi': { // さねみ: face head bead (skin, spiky silver hair, sharp purple eyes, jagged scars, white cloth wrap) + dark green uniform bead with a white haori band, alternating
-      const face = (g) => { // the head bead, remade from Akira's face image (2026-12-09): skin bead, spiky silver hair, big sharp eyes with purple irises, jagged scars, white cloth wrap at the bottom
-        g.strokeStyle = A; g.lineWidth = 4; g.lineJoin = 'round'; g.lineCap = 'round'; // jagged scars: forehead and one across the cheek
-        g.beginPath(); g.moveTo(10, 26); g.lineTo(24, 33); g.lineTo(36, 26); g.lineTo(50, 34); g.lineTo(62, 27); g.lineTo(76, 34); g.stroke();
-        g.beginPath(); g.moveTo(12, 64); g.lineTo(26, 72); g.lineTo(38, 65); g.lineTo(52, 74); g.stroke();
+      const face = (g) => { // the head bead, from Akira's face image (2026-12-09): skin bead, a full head of spiky white hair, jagged scars, big sharp eyes with purple irises, white cloth wrap at the bottom
+        g.strokeStyle = A; g.lineWidth = 4; g.lineJoin = 'round'; g.lineCap = 'round'; // jagged scars: forehead (under the hairline) and one across the cheek
+        g.beginPath(); g.moveTo(10, 38); g.lineTo(24, 45); g.lineTo(36, 38); g.lineTo(50, 46); g.lineTo(62, 39); g.lineTo(76, 45); g.stroke();
+        g.beginPath(); g.moveTo(12, 68); g.lineTo(26, 76); g.lineTo(38, 69); g.lineTo(52, 78); g.stroke();
         for (const cx of [31, 65]) { // big sharp eyes: white with a black outline, violet iris, vertical pupil, slanting black upper lid
-          g.beginPath(); g.fillStyle = '#f7f8fa'; g.ellipse(cx, 48, 13, 16, 0, 0, 6.29); g.fill();
+          g.beginPath(); g.fillStyle = '#f7f8fa'; g.ellipse(cx, 58, 13, 15, 0, 0, 6.29); g.fill();
           g.lineWidth = 3; g.strokeStyle = '#14151a'; g.stroke();
-          g.beginPath(); g.fillStyle = '#7b2d8b'; g.arc(cx, 50, 6.6, 0, 6.29); g.fill();
-          g.beginPath(); g.fillStyle = '#0c0c10'; g.ellipse(cx, 50, 2.4, 5, 0, 0, 6.29); g.fill();
-          g.lineWidth = 5; g.beginPath(); g.moveTo(cx - 13, 33); g.lineTo(cx + 12, 39); g.stroke();
+          g.beginPath(); g.fillStyle = '#7b2d8b'; g.arc(cx, 60, 6.6, 0, 6.29); g.fill();
+          g.beginPath(); g.fillStyle = '#0c0c10'; g.ellipse(cx, 60, 2.4, 5, 0, 0, 6.29); g.fill();
+          g.lineWidth = 5; g.beginPath(); g.moveTo(cx - 13, 43); g.lineTo(cx + 12, 49); g.stroke();
         }
         g.save(); g.translate(48, 48); g.rotate(-0.06); g.translate(-48, -48); // the white cloth wrap across the bottom, with grey shading
-        g.fillStyle = '#eef0f2'; g.fillRect(-2, 82, 100, 16);
-        g.fillStyle = 'rgba(120,128,140,0.5)'; g.fillRect(-2, 82, 100, 3);
+        g.fillStyle = '#eef0f2'; g.fillRect(-2, 84, 100, 14);
+        g.fillStyle = 'rgba(120,128,140,0.5)'; g.fillRect(-2, 84, 100, 3);
         g.restore();
-        g.fillStyle = '#f2f3f5'; // spiky silver hair along the top rim, with grey shade strokes
-        g.beginPath(); g.moveTo(-2, 20);
-        for (let x = -2, i = 0; x < 98; x += 13, i++) { g.lineTo(x + 6, -4); g.lineTo(x + 13, 18 - (i % 2) * 5); }
+        g.fillStyle = '#f2f3f5'; // the white hair: a deep spiky fringe across the whole top
+        g.beginPath(); g.moveTo(-2, 30);
+        for (let x = -2, i = 0; x < 98; x += 12, i++) { g.lineTo(x + 6, -6); g.lineTo(x + 12, 28 - (i % 2) * 9); }
         g.lineTo(98, -2); g.lineTo(-2, -2); g.closePath(); g.fill();
-        g.strokeStyle = 'rgba(140,148,160,0.7)'; g.lineWidth = 2;
-        for (const x of [16, 42, 68]) { g.beginPath(); g.moveTo(x, 2); g.lineTo(x + 5, 13); g.stroke(); }
+        g.fillStyle = '#dfe3e8'; // a second, shorter layer of spikes for volume
+        g.beginPath(); g.moveTo(-2, 22);
+        for (let x = -2, i = 0; x < 98; x += 16, i++) { g.lineTo(x + 8, 2); g.lineTo(x + 16, 20 - (i % 2) * 6); }
+        g.lineTo(98, -2); g.lineTo(-2, -2); g.closePath(); g.fill();
+        g.strokeStyle = 'rgba(140,148,160,0.8)'; g.lineWidth = 2; // shade strokes in the hair
+        for (const [x, y] of [[14, 4], [30, 12], [48, 3], [64, 11], [82, 4]]) { g.beginPath(); g.moveTo(x, y); g.lineTo(x + 6, y + 11); g.stroke(); }
       };
       const uniform = (g) => {
         g.strokeStyle = 'rgba(0,0,0,0.28)'; g.lineWidth = 5; // dark fold lines in the green cloth
