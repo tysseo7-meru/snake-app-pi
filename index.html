@@ -170,7 +170,6 @@
 
 <div id="skinModeScr" class="hidden" style="position:fixed;inset:0;z-index:45;background:rgba(6,9,20,.96);overflow-y:auto;padding:18px 12px 40px">
   <h2 id="skinModeTitle" style="text-align:center;color:#aee2ff;font-size:20px;margin:6px 0 12px">ヘビ表示設定</h2>
-  <div style="text-align:center;margin-bottom:10px"><canvas id="skinModeTop" width="306" height="38"></canvas></div>
   <div style="text-align:center;margin-bottom:14px"><button id="skinEye" class="skintab">目玉：オン</button></div>
   <div id="skinModeRows"></div>
   <div style="text-align:center;margin-top:16px"><button id="skinModeBack" class="skintab">もどる</button></div>
@@ -190,7 +189,7 @@
 "use strict";
 // ---------------- world constants ----------------
 const ARENA_R = 2200;            // arena radius (world units)
-const BUILD_V = 145;              // bump together with every publish; the update check below compares against the served page
+const BUILD_V = 146;              // bump together with every publish; the update check below compares against the served page
 const ORB_COUNT = 2600; // food doubled again (2026-11-10)
 const BOT_COUNT = 19; // 20 snakes in total, player included
 const BASE_SPEED = 2.35, BOOST_SPEED = 4.35;
@@ -809,7 +808,6 @@ function renderSkinMode() {
   if (id < 0) return;
   document.getElementById('skinEye').textContent = T(skinEye ? 'skEyeOn' : 'skEyeOff');
   const cur = skinModeOf(id);
-  drawBeadRow(document.getElementById('skinModeTop'), id, cur, 9, 30, 4);
   const rows = document.getElementById('skinModeRows'); rows.innerHTML = '';
   for (const m of [0, 3, 1, 2]) { // repeats first (1,2,1,2 / 2,1,2,1), then the head-only pair
     const row = document.createElement('div'); row.className = 'modeRow' + (m === cur ? ' sel' : '');
