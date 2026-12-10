@@ -189,7 +189,7 @@
 "use strict";
 // ---------------- world constants ----------------
 const ARENA_R = 2200;            // arena radius (world units)
-const BUILD_V = 146;              // bump together with every publish; the update check below compares against the served page
+const BUILD_V = 147;              // bump together with every publish; the update check below compares against the served page
 const ORB_COUNT = 2600; // food doubled again (2026-11-10)
 const BOT_COUNT = 19; // 20 snakes in total, player included
 const BASE_SPEED = 2.35, BOOST_SPEED = 4.35;
@@ -634,6 +634,8 @@ function localBest() {
   const p = pendingBest(); if (p && p.score > b) b = p.score;
   return Math.floor(b);
 }
+let skinEyes = {}; // per-skin eye on/off (Akira, 2026-12-10): 0 = eyes off for that skin, 1 = on; a skin with no entry follows the device-wide default (the old single switch, localStorage snakeEyeMark)
+function skinEyeOf(id) { if (id != null && id >= 0) { if (skinEyes[id] === 0) return false; if (skinEyes[id] === 1) return true; } return skinEye; }
 let skinModes = {}; // per-skin display mode (Akira's design, 2026-12-10): 0 = repeat 1,2,1,2... (default, unchanged), 1 = design 1 at the head only (1,2,2,2...), 2 = swapped, design 2 at the head only (2,1,1,1...). Only non-default entries are kept.
 function skinModeOf(id) { const m = skinModes[id]; return (m === 1 || m === 2 || m === 3) ? m : 0; }
 function skinSeqIdx(mode, pos, len) { // which bead design shows at position pos counted from the head (0 = the head itself). Counting from the head keeps the pattern from sliding as the snake grows or shortens.
@@ -644,11 +646,11 @@ function skinSeqIdx(mode, pos, len) { // which bead design shows at position pos
   return pos % len;
 }
 let skinStamp = 0; // the u timestamp of the newest skin state this client has seen; the server copy wins when it is newer, so the equipped pattern follows the player across the mainnet/testnet hosts and devices
-function saveSkinsLocal() { try { localStorage.setItem('snakeSkinsV1', JSON.stringify({ eq: skinEquipped, owned: [...ticketSkins], bal: ticketBal, u: skinStamp, modes: skinModes })); } catch (e) {} }
+function saveSkinsLocal() { try { localStorage.setItem('snakeSkinsV1', JSON.stringify({ eq: skinEquipped, owned: [...ticketSkins], bal: ticketBal, u: skinStamp, modes: skinModes, eyes: skinEyes })); } catch (e) {} }
 function saveSkins() {
   skinStamp = Date.now();
   saveSkinsLocal();
-  if (fbDb) { try { fbDb.collection('snakeSkins').doc(scoreDocId()).set({ owned: [...ticketSkins], eq: skinEquipped, bal: ticketBal, u: skinStamp, modes: skinModes }, { merge: true }).catch(() => {}); } catch (e) {} }
+  if (fbDb) { try { fbDb.collection('snakeSkins').doc(scoreDocId()).set({ owned: [...ticketSkins], eq: skinEquipped, bal: ticketBal, u: skinStamp, modes: skinModes, eyes: skinEyes }, { merge: true }).catch(() => {}); } catch (e) {} }
 }
 const SKIN_ORDER_RESET = '20261206'; // display-order reset: ignore every order saved before this marker
 function skinOrderStorageKey() { return 'snakeSkinOrder:r' + SKIN_ORDER_RESET + ':' + scoreDocId(); } // per Pi user (device id only when signed out)
@@ -665,7 +667,7 @@ function loadSkinOrderLocal() {
 }
 function saveSkinOrderLocal() { try { localStorage.setItem(skinOrderStorageKey(), skinOrder); localStorage.removeItem('snakeSkinOrder'); } catch (e) {} }
 function loadSkinsLocal() {
-  try { const d = JSON.parse(localStorage.getItem('snakeSkinsV1') || 'null'); if (d) { if (typeof d.eq === 'number') skinEquipped = d.eq; for (const x of (d.owned || [])) ticketSkins.add(x); if (typeof d.bal === 'number' && d.bal > ticketBal) ticketBal = d.bal; if (typeof d.u === 'number') skinStamp = d.u; if (d.modes && typeof d.modes === 'object') skinModes = { ...d.modes }; } } catch (e) {}
+  try { const d = JSON.parse(localStorage.getItem('snakeSkinsV1') || 'null'); if (d) { if (typeof d.eq === 'number') skinEquipped = d.eq; for (const x of (d.owned || [])) ticketSkins.add(x); if (typeof d.bal === 'number' && d.bal > ticketBal) ticketBal = d.bal; if (typeof d.u === 'number') skinStamp = d.u; if (d.modes && typeof d.modes === 'object') skinModes = { ...d.modes }; if (d.eyes && typeof d.eyes === 'object') skinEyes = { ...d.eyes }; } } catch (e) {}
   myBestEver = Math.max(myBestEver, localBest());
 }
 function loadSkinRemote() {
@@ -677,6 +679,7 @@ function loadSkinRemote() {
       if (!snap.exists) return;
       const d = snap.data() || {};
       if (typeof d.u === 'number' && d.u > skinStamp && d.modes && typeof d.modes === 'object') skinModes = { ...d.modes }; // display modes travel with the newest skin state, like the equipped pattern
+      if (typeof d.u === 'number' && d.u > skinStamp && d.eyes && typeof d.eyes === 'object') skinEyes = { ...d.eyes }; // per-skin eye settings travel the same way
       for (const x of (d.owned || [])) ticketSkins.add(x);
       if (typeof d.eq === 'number' && (skinEquipped < 0 || (typeof d.u === 'number' && d.u > skinStamp))) { skinEquipped = d.eq; if (typeof d.u === 'number') skinStamp = d.u; } // a newer server state (equipped on the other host / another device) replaces this client's older local choice
       if (typeof d.bal === 'number' && d.bal > ticketBal) ticketBal = d.bal;
@@ -730,7 +733,7 @@ function skinPreview(cv, id) {
   const mode = id < 0 ? 0 : skinModeOf(id);
   for (let k = 0; k < 3; k++) g.drawImage(list[skinSeqIdx(mode, k, list.length)], 4 + k * 27, 2, 28, 28);
   if (sk && sk.mark) { for (let k = 0; k < 3; k++) if (skinSeqIdx(mode, k, list.length) === 0) g.drawImage(sk.mark, 4 + k * 27, 2, 28, 28); }
-  if (skinEye) { // head mark on EVERY card alike (including Random): an eye on the head side (left edge) of the first bead, so the facing of the pattern can be checked in the picker
+  if (skinEyeOf(id)) { // head mark per skin (Random follows the device default): an eye on the head side (left edge) of the first bead, so the facing of the pattern can be checked in the picker; the mark's presence on this screen also shows that skin's eye on/off state
     g.beginPath(); g.fillStyle = '#fff'; g.arc(9, 16, 5.4, 0, 6.29); g.fill();
     g.lineWidth = 1.2; g.strokeStyle = 'rgba(20,24,32,0.85)'; g.stroke();
     g.beginPath(); g.fillStyle = '#14181f'; g.arc(7.6, 16, 2.6, 0, 6.29); g.fill();
@@ -744,7 +747,6 @@ function renderSkins() {
   document.getElementById('skinTabOwned').classList.toggle('sel', skinTab === 'owned');
   document.getElementById('skinTabAll').classList.toggle('sel', skinTab === 'shop');
   document.getElementById('skinOrder').textContent = T(skinOrder === 'new' ? 'skOrderNew' : 'skOrderOld');
-  document.getElementById('skinEye').textContent = T(skinEye ? 'skEyeOn' : 'skEyeOff');
   const grid = document.getElementById('skinGrid'); grid.innerHTML = '';
   let ids = [];
   if (skinTab === 'owned') { ids.push(-1); for (let i = 0; i < SKIN_TOTAL; i++) if (skinIsOwned(i)) ids.push(i); }
@@ -790,7 +792,7 @@ function drawBeadRow(cv, id, mode, n, size, gap) {
     g.drawImage(list[idx], x, 4, size, size);
     if (sk.mark && idx === 0) g.drawImage(sk.mark, x, 4, size, size);
   }
-  if (skinEye) { // the same head eye mark as the picker, on the first bead
+  if (skinEyeOf(id)) { // the same head eye mark as the picker, on the first bead
     g.beginPath(); g.fillStyle = '#fff'; g.arc(4 + size * 0.18, 4 + size / 2, size * 0.19, 0, 6.29); g.fill();
     g.lineWidth = 1.2; g.strokeStyle = 'rgba(20,24,32,0.85)'; g.stroke();
     g.beginPath(); g.fillStyle = '#14181f'; g.arc(4 + size * 0.13, 4 + size / 2, size * 0.09, 0, 6.29); g.fill();
@@ -806,7 +808,7 @@ function openSkinMode(id) {
 function renderSkinMode() {
   const id = skinModeScrId;
   if (id < 0) return;
-  document.getElementById('skinEye').textContent = T(skinEye ? 'skEyeOn' : 'skEyeOff');
+  document.getElementById('skinEye').textContent = T(skinEyeOf(id) ? 'skEyeOn' : 'skEyeOff');
   const cur = skinModeOf(id);
   const rows = document.getElementById('skinModeRows'); rows.innerHTML = '';
   for (const m of [0, 3, 1, 2]) { // repeats first (1,2,1,2 / 2,1,2,1), then the head-only pair
@@ -846,11 +848,13 @@ document.getElementById('skinMore').addEventListener('click', () => { skinShown 
 let skinEye = true; // eye switch: the in-game default head eyes AND the picker head mark; device-local, default ON (the eyes were always drawn before the switch existed); stored '0' turns them off
 try { skinEye = localStorage.getItem('snakeEyeMark') !== '0'; } catch (e) {}
 document.getElementById('skinEye').addEventListener('click', () => {
-  skinEye = !skinEye;
-  try { localStorage.setItem('snakeEyeMark', skinEye ? '1' : '0'); } catch (e) {}
-  document.getElementById('skinEye').textContent = T(skinEye ? 'skEyeOn' : 'skEyeOff');
+  const id = skinModeScrId;
+  if (id < 0) return;
+  skinEyes[id] = skinEyeOf(id) ? 0 : 1; // per-skin from v147 on; the old device-wide switch stays as the default for skins never set here
+  saveSkins();
+  document.getElementById('skinEye').textContent = T(skinEyeOf(id) ? 'skEyeOn' : 'skEyeOff');
   renderSkins();
-  if (skinModeScrId >= 0 && !document.getElementById('skinModeScr').classList.contains('hidden')) renderSkinMode();
+  if (!document.getElementById('skinModeScr').classList.contains('hidden')) renderSkinMode();
 });
 let scopeOn = true; // scope switch on the top screen: whole-arena scope view in game; device-local, default ON (Akira's decision 2026-12-09); stored '0' turns it off
 try { scopeOn = localStorage.getItem('snakeScope') !== '0'; } catch (e) {}
@@ -1202,7 +1206,7 @@ function drawSnake(s, camX, camY, zoom) {
     ctx.globalAlpha = 1;
   }
   // default head eyes — the eye switch's OFF applies only to the player's own snake; other snakes always keep theirs (Akira 2026-12-08)
-  if (skinEye || !s.isPlayer) {
+  if (!s.isPlayer || skinEyeOf(s.sk)) {
     const ex = Math.cos(s.ang), ey = Math.sin(s.ang), px = -ey, py = ex;
     for (const sgn of [-1, 1]) {
       const cx = hx + (ex * r * 0.45 + px * sgn * r * 0.42) * zoom, cy = hy + (ey * r * 0.45 + py * sgn * r * 0.42) * zoom;
