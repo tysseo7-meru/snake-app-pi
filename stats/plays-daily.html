@@ -22,14 +22,14 @@
 </head>
 <body>
 <h1>Snake Park 日毎のゲーム回数</h1>
-<p class="sub">集計時点：2026年12月10日 08:00 JST ／ 総ゲーム数 4549回 ／ プレイヤー 195人<span id="hknote"></span></p>
+<p class="sub">集計時点：2026年12月10日 11:50 JST ／ 総ゲーム数 4596回 ／ プレイヤー 195人<span id="hknote"></span></p>
 <div class="btns"><button id="hkbtn">hksk7050を除く</button></div>
 <div class="wrap"><canvas id="chart"></canvas></div>
 <table>
 <tr><th>日付</th><th>ゲーム回数</th><th>プレイヤー数</th></tr>
 <tbody id="tbody"></tbody>
 </table>
-<p class="note">棒がその日のゲーム回数、折れ線がその日に遊んだ人数です。12月3日は記録開始（09:09 JST）からの部分的な1日、今日は集計時点までの部分的な1日です。日付は日本時間です。データ：Firestore snakePlays（1ゲーム開始＝1件）。</p>
+<p class="note">棒がその日のゲーム回数、折れ線がその日に遊んだ人数です。当日分は24時間がそろっていないため除き、昨日までの記録を表示しています。12月3日は記録開始（09:09 JST）からの部分的な1日です。日付は日本時間です。データ：Firestore snakePlays（1ゲーム開始＝1件）。</p>
 <p class="note"><a href="./">← 統計一覧に戻る</a></p>
 <script>/**
  * Skipped minification because the original files appears to be already minified.
@@ -53,7 +53,7 @@
 //# sourceMappingURL=chart.umd.js.map
 </script>
 <script>
-const DAILY = {"labels": ["12/3 (木)", "12/4 (金)", "12/5 (土)", "12/6 (日)", "12/7 (月)", "12/8 (火)", "12/9 (水)", "12/10 (木)"], "plays": [252, 597, 972, 735, 613, 643, 485, 252], "users": [54, 71, 63, 66, 57, 39, 25, 7], "playsX": [233, 497, 723, 472, 396, 334, 318, 156], "usersX": [53, 70, 62, 65, 56, 38, 24, 6], "hk": 1420};
+const DAILY = {"labels": ["12/3 (木)", "12/4 (金)", "12/5 (土)", "12/6 (日)", "12/7 (月)", "12/8 (火)", "12/9 (水)"], "plays": [252, 597, 972, 735, 613, 643, 485], "users": [54, 71, 63, 66, 57, 39, 25], "playsX": [233, 497, 723, 472, 396, 334, 318], "usersX": [53, 70, 62, 65, 56, 38, 24], "hk": 1432};
 const chart = new Chart(document.getElementById('chart'), {
   type: 'bar',
   data: {
