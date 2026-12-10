@@ -189,7 +189,7 @@
 "use strict";
 // ---------------- world constants ----------------
 const ARENA_R = 2200;            // arena radius (world units)
-const BUILD_V = 152;              // bump together with every publish; the update check below compares against the served page
+const BUILD_V = 153;              // bump together with every publish; the update check below compares against the served page
 const ORB_COUNT = 2600; // food doubled again (2026-11-10)
 const BOT_COUNT = 19; // 20 snakes in total, player included
 const BASE_SPEED = 2.35, BOOST_SPEED = 4.35;
@@ -415,6 +415,58 @@ function buildSprites(color, spec) {
       const faceR = (g) => { g.save(); g.translate(48, 48); g.rotate(Math.PI / 2); g.translate(-48, -48); face(g); g.restore(); }; // the head bead is baked rotated 90 degrees to the right (Akira's instruction 2026-12-09), same orientation as his reference image
       list = [beadCanvas('#f2c894', 1, faceR), beadCanvas(spec.color2 || '#17573a', 1, uniform)];
       break; }
+    case 'inosuke': { // いのすけ: boar-mask face bead (grey-taupe fur, pink-lined ears, blue eyes, pink snout, white tusks) + fur-pelt bead over dark navy, alternating
+      const face = (g) => {
+        for (const s of [-1, 1]) { // ears: dark grey outer, pink inner
+          const ex = 48 + s * 33;
+          g.beginPath(); g.fillStyle = '#6b6257';
+          g.moveTo(ex - 13, 26); g.lineTo(ex + s * 4, -4); g.lineTo(ex + 15, 24); g.closePath(); g.fill();
+          g.beginPath(); g.fillStyle = '#f2a0b5';
+          g.moveTo(ex - 6, 22); g.lineTo(ex + s * 3, 4); g.lineTo(ex + 9, 21); g.closePath(); g.fill();
+        }
+        g.strokeStyle = 'rgba(107,98,87,0.75)'; g.lineWidth = 2.4; g.lineCap = 'round'; // fur strokes on the forehead and cheeks
+        for (const [x, y, dx] of [[30, 16, 3], [48, 12, 0], [66, 16, -3], [16, 44, 5], [80, 44, -5], [20, 60, 6], [76, 60, -6]]) {
+          g.beginPath(); g.moveTo(x, y); g.lineTo(x + dx, y + 11); g.stroke();
+        }
+        for (const cx of [31, 65]) { // blue eyes with a thick dark lid
+          g.beginPath(); g.fillStyle = '#f7f8fa'; g.ellipse(cx, 44, 12.5, 11, 0, 0, 6.29); g.fill();
+          g.lineWidth = 3; g.strokeStyle = '#2a2620'; g.stroke();
+          g.beginPath(); g.fillStyle = '#3fa7e0'; g.arc(cx, 45, 6.4, 0, 6.29); g.fill();
+          g.beginPath(); g.fillStyle = '#0c1420'; g.arc(cx, 45, 3, 0, 6.29); g.fill();
+          g.beginPath(); g.fillStyle = 'rgba(255,255,255,0.9)'; g.arc(cx - 2.4, 42.4, 1.9, 0, 6.29); g.fill();
+          g.strokeStyle = '#2a2620'; g.lineWidth = 5.5;
+          g.beginPath(); g.moveTo(cx - 12, 40); g.quadraticCurveTo(cx, 31, cx + 12, 40); g.stroke();
+        }
+        for (const s of [-1, 1]) { // white tusks beside the snout
+          g.beginPath(); g.fillStyle = '#f7f3ea'; g.strokeStyle = 'rgba(107,98,87,0.8)'; g.lineWidth = 2;
+          g.moveTo(48 + s * 21, 84); g.lineTo(48 + s * 26, 58); g.lineTo(48 + s * 31, 84); g.closePath(); g.fill(); g.stroke();
+        }
+        g.beginPath(); g.fillStyle = '#f0a8bc'; g.strokeStyle = '#c9748c'; g.lineWidth = 3; // pink snout
+        g.ellipse(48, 72, 17, 13.5, 0, 0, 6.29); g.fill(); g.stroke();
+        g.strokeStyle = '#a34a63'; g.lineWidth = 3.4;
+        for (const s of [-1, 1]) { g.beginPath(); g.moveTo(48 + s * 6, 64); g.quadraticCurveTo(48 + s * 9, 72, 48 + s * 6, 80); g.stroke(); }
+        g.fillStyle = '#8a7d68'; // shaggy fringe along the bottom edge
+        g.beginPath(); g.moveTo(-2, 98);
+        for (let x = -2; x < 98; x += 11) { g.lineTo(x + 5.5, 84); g.lineTo(x + 11, 98); }
+        g.closePath(); g.fill();
+      };
+      const pelt = (g) => { // brown fur pelt with a shaggy lower edge over dark navy
+        g.fillStyle = '#c99a5e'; g.fillRect(-2, -2, 100, 62);
+        g.beginPath(); g.moveTo(-2, 60);
+        for (let x = -2; x < 98; x += 11) { g.lineTo(x + 5.5, 76); g.lineTo(x + 11, 60); }
+        g.lineTo(98, -2); g.lineTo(-2, -2); g.closePath(); g.fill();
+        g.strokeStyle = 'rgba(122,84,40,0.8)'; g.lineWidth = 2.6; g.lineCap = 'round'; // fur strokes
+        for (const [x, y] of [[16, 8], [34, 16], [52, 6], [70, 14], [86, 8], [24, 34], [46, 40], [66, 34], [84, 38]]) {
+          g.beginPath(); g.moveTo(x, y); g.lineTo(x + 4, y + 16); g.stroke();
+        }
+        g.strokeStyle = 'rgba(232,196,140,0.85)'; g.lineWidth = 2.2;
+        for (const [x, y] of [[25, 10], [61, 10], [36, 38], [76, 36]]) {
+          g.beginPath(); g.moveTo(x, y); g.lineTo(x + 4, y + 14); g.stroke();
+        }
+      };
+      const faceR = (g) => { g.save(); g.translate(48, 48); g.rotate(Math.PI / 2); g.translate(-48, -48); face(g); g.restore(); }; // face bead baked rotated 90 degrees to the right, same as さねみ/はちわれ
+      list = [beadCanvas(color, 1, faceR), beadCanvas(spec.color2 || '#232c44', 1, pelt)];
+      break; }
     case 'muzan': { // むざん: white hat bead with a black band + black bead with wavy hair strands and a red eye, alternating
       const hat = (g) => {
         g.fillStyle = '#191922'; g.fillRect(-2, 38, 100, 20);
@@ -537,7 +589,7 @@ function skinSpritesFor(id) {
 // IDs 0-11 are the free patterns. ID 12 is a designed pattern (black with a
 // gold stripe). IDs 13-999 are generated deterministically from the ID, so
 // every client renders the same catalog from the ID alone.
-const SKIN_TOTAL = 1555, SKIN_FREE = 12, SKIN_REWARD_ID = 12;
+const SKIN_TOTAL = 1556, SKIN_FREE = 12, SKIN_REWARD_ID = 12;
 const SKIN_PATS = ['bead', 'bands', 'spots', 'camo', 'scales', 'stripe', 'tiger', 'rainbow'];
 function skinRng(seed) { let a = seed >>> 0; return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 function hslHex(h, s, l) { s /= 100; l /= 100; const a = s * Math.min(l, 1 - l); const f = n => { const k = (n + h / 30) % 12; return l - a * Math.max(-1, Math.min(k - 3, Math.min(9 - k, 1))); }; const to = x => Math.round(255 * x).toString(16).padStart(2, '0'); return '#' + to(f(0)) + to(f(8)) + to(f(4)); }
@@ -580,6 +632,7 @@ function skinSpec(id) {
     else if (k === 552) spec = { color: '#f2ede4', pat: 'muzan', accent: '#191922', color2: '#14141a' }; // むざん: white hat bead with black band + black hair bead with red eye, alternating
     else if (k === 553) spec = { color: '#f7f8fa', pat: 'hachiware', accent: '#5b84ae', color2: '#f7f8fa' }; // はちわれ: white face bead with a blue head patch and pink cheeks + white bead with a blue tail patch, alternating
     else if (k === 554) spec = { color: '#e9eaee', pat: 'sanemi', accent: '#b0825a', color2: '#17573a' }; // さねみ: face head bead + plain dark green uniform bead, alternating
+    else if (k === 555) spec = { color: '#b8ab96', pat: 'inosuke', accent: '#f2a0b5', color2: '#232c44' }; // いのすけ: boar-mask face bead + fur-pelt bead over dark navy, alternating
     else { // cross sets: gold/silver/gray/white x the 9 hues, and the 9 hues x gold/silver/gray/white
       const hues = [0, 30, 55, 85, 130, 178, 222, 272, 318];
       const tones = [
@@ -725,6 +778,7 @@ function skinName(id) {
   if (id === 1552) return LANG === 'ja' ? 'むざん' : 'Muzan';
   if (id === 1553) return LANG === 'ja' ? 'はちわれ' : 'Hachiware';
   if (id === 1554) return LANG === 'ja' ? 'さねみ' : 'Sanemi';
+  if (id === 1555) return LANG === 'ja' ? 'いのすけ' : 'Inosuke';
   const spec = skinSpec(id);
   if (spec.pat === 'rainbow') return LANG === 'ja' ? '虹色' : 'Rainbow';
   const pat = SKIN_PAT_NAMES[LANG][spec.pat] || spec.pat;
