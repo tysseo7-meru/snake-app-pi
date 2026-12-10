@@ -189,7 +189,7 @@
 "use strict";
 // ---------------- world constants ----------------
 const ARENA_R = 2200;            // arena radius (world units)
-const BUILD_V = 148;              // bump together with every publish; the update check below compares against the served page
+const BUILD_V = 149;              // bump together with every publish; the update check below compares against the served page
 const ORB_COUNT = 2600; // food doubled again (2026-11-10)
 const BOT_COUNT = 19; // 20 snakes in total, player included
 const BASE_SPEED = 2.35, BOOST_SPEED = 4.35;
@@ -1482,6 +1482,7 @@ let myId = null;
 try { myId = localStorage.getItem('snakePlayerId'); if (!myId) { myId = 'p' + Date.now().toString(36) + Math.floor(Math.random() * 1e6).toString(36); localStorage.setItem('snakePlayerId', myId); } } catch (e) { myId = 'p' + Date.now().toString(36); }
 let fbDb = null, rtDb = null, presenceRef = null, myRef = null, onlineReady = false;
 const remotes = new Map(); // id -> {name,color,score,alive,x,y,ang,pts,dispX,dispY,seenAt,droppedOrbs}
+const REMOTE_KEEP_MS = 10 * 60 * 1000; // a player who stops updating (app switch / break) stays visible as a still snake this long, so they never vanish and suddenly reappear on top of someone (Akira, 2026-12-10)
 function loadScript(src) { return new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = rej; document.head.appendChild(s); }); }
 function startSync() {
   loadScript('https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js')
@@ -1500,12 +1501,12 @@ function startSync() {
         if (!id || id === myId) return;
         const d = snap.val();
         const now = Date.now();
-        if (!d || now - (d.t || 0) > 6000) return; // stale = gone
+        if (!d || now - (d.t || 0) > REMOTE_KEEP_MS) return; // no update for 10 min = gone
         let r = remotes.get(id);
         if (!r) { r = { dispX: d.x, dispY: d.y, droppedOrbs: false }; remotes.set(id, r); }
         const wasAlive = r.alive;
         Object.assign(r, { name: d.name, color: d.color, sk: (typeof d.sk === 'number' && d.sk >= 0) ? d.sk : null, sm: (d.sm === 1 || d.sm === 2 || d.sm === 3) ? d.sm : 0, score: d.score || 0, alive: !!d.alive,
-                           x: d.x, y: d.y, ang: d.ang || 0, seenAt: now,
+                           x: d.x, y: d.y, ang: d.ang || 0, seenAt: (d.t && d.t < now) ? d.t : now,
                            pts: decodePts(d.pts) });
         if (wasAlive && !r.alive && !r.droppedOrbs) { // they died on their screen: drop their orbs here too
           r.droppedOrbs = true;
@@ -1519,10 +1520,21 @@ function startSync() {
       };
       presenceRef.on('child_added', onRemote);
       presenceRef.on('child_changed', onRemote);
-      presenceRef.on('child_removed', snap => { remotes.delete(snap.key); topUpBots(); });
+      presenceRef.on('child_removed', snap => {
+        // connection drop / app switch also removes the node: a snake that was
+        // alive stays visible (still) until the keep time runs out; only a
+        // snake already dead is removed at once
+        const r = remotes.get(snap.key);
+        if (r && r.alive) return;
+        remotes.delete(snap.key); topUpBots();
+      });
       try { myRef.onDisconnect().remove(); } catch (e) {} // server removes my node if the connection drops
       setInterval(publishNow, 200);
-      setInterval(() => { const now = Date.now(); for (const [id, r] of remotes) if (now - r.seenAt > 6000) remotes.delete(id); }, 2500);
+      setInterval(() => {
+        const now = Date.now(); let gone = false;
+        for (const [id, r] of remotes) if (now - r.seenAt > (r.alive ? REMOTE_KEEP_MS : 6000)) { remotes.delete(id); gone = true; }
+        if (gone) topUpBots();
+      }, 2500);
     })
     .catch(() => { /* offline: solo mode */ });
 }
@@ -1980,7 +1992,11 @@ async function checkForUpdate() { // a page left open in Pi Browser never picks 
   } catch (e) {}
 }
 document.addEventListener('visibilitychange', () => {
-  if (!document.hidden && !document.getElementById('startScr').classList.contains('hidden')) checkForUpdate();
+  if (document.hidden) { publishNow(); return; } // leave a fresh last position before timers stop
+  if (!document.getElementById('startScr').classList.contains('hidden')) checkForUpdate();
+  // back from a break: brief protection so resuming inside someone else's
+  // body is not an instant death, and tell everyone where we are at once
+  if (running && player && player.alive) { player.graceUntil = performance.now() + 3000; publishNow(); }
 });
 setTimeout(() => { if (!document.getElementById('startScr').classList.contains('hidden')) checkForUpdate(); }, 3000); // also check once shortly after load: a stale cached page must not sit on the top screen forever
 if (location.hostname !== 'snake-app-pi.pages.dev') {
