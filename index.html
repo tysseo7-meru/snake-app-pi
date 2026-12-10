@@ -189,7 +189,7 @@
 "use strict";
 // ---------------- world constants ----------------
 const ARENA_R = 2200;            // arena radius (world units)
-const BUILD_V = 147;              // bump together with every publish; the update check below compares against the served page
+const BUILD_V = 148;              // bump together with every publish; the update check below compares against the served page
 const ORB_COUNT = 2600; // food doubled again (2026-11-10)
 const BOT_COUNT = 19; // 20 snakes in total, player included
 const BASE_SPEED = 2.35, BOOST_SPEED = 4.35;
@@ -685,6 +685,18 @@ function loadSkinRemote() {
       if (typeof d.bal === 'number' && d.bal > ticketBal) ticketBal = d.bal;
       if (d.orderReset === SKIN_ORDER_RESET && (d.order === 'new' || d.order === 'old')) { skinOrder = d.order; saveSkinOrderLocal(); }
       saveSkinsLocal(); updateSkinBtn();
+      // a game that started before this load finished spawned without the
+      // equipped pattern (others saw the plain colour pattern); apply the
+      // loaded state to the current snake so it shows for the rest of the game
+      if (player && player.alive) {
+        const wantSk = (skinEquipped >= 0 && skinIsOwned(skinEquipped)) ? skinEquipped : null;
+        const wantSm = wantSk == null ? 0 : skinModeOf(wantSk);
+        if (player.sk !== wantSk || player.sm !== wantSm) {
+          player.sk = wantSk; player.sm = wantSm;
+          if (wantSk != null) player.color = skinSpec(wantSk).color;
+          try { publishNow(); } catch (e) {}
+        }
+      }
       if (!document.getElementById('skinScr').classList.contains('hidden')) renderSkins();
     }).catch(() => {});
   } catch (e) {}
