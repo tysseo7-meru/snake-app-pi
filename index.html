@@ -189,7 +189,7 @@
 "use strict";
 // ---------------- world constants ----------------
 const ARENA_R = 2200;            // arena radius (world units)
-const BUILD_V = 151;              // bump together with every publish; the update check below compares against the served page
+const BUILD_V = 152;              // bump together with every publish; the update check below compares against the served page
 const ORB_COUNT = 2600; // food doubled again (2026-11-10)
 const BOT_COUNT = 19; // 20 snakes in total, player included
 const BASE_SPEED = 2.35, BOOST_SPEED = 4.35;
@@ -1991,13 +1991,20 @@ async function checkForUpdate() { // a page left open in Pi Browser never picks 
     if (m && +m[1] !== BUILD_V) location.reload();
   } catch (e) {}
 }
+let hiddenSince = 0;
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden) { publishNow(); return; } // leave a fresh last position before timers stop
+  if (document.hidden) { hiddenSince = Date.now(); publishNow(); return; } // leave a fresh last position before timers stop
+  const away = hiddenSince ? Date.now() - hiddenSince : 0;
+  hiddenSince = 0;
   if (!document.getElementById('startScr').classList.contains('hidden')) checkForUpdate();
+  if (running && player && player.alive && away > REMOTE_KEEP_MS) { killSnake(player); return; } // break longer than the keep time: the game ends instead of the big snake reappearing (Akira, 2026-12-10)
   // back from a break: brief protection so resuming inside someone else's
   // body is not an instant death, and tell everyone where we are at once
   if (running && player && player.alive) { player.graceUntil = performance.now() + 3000; publishNow(); }
 });
+setInterval(() => { // hidden tabs whose timers still run: end it at the limit even before returning
+  if (document.hidden && hiddenSince && Date.now() - hiddenSince > REMOTE_KEEP_MS && running && player && player.alive) { hiddenSince = 0; killSnake(player); }
+}, 5000);
 setTimeout(() => { if (!document.getElementById('startScr').classList.contains('hidden')) checkForUpdate(); }, 3000); // also check once shortly after load: a stale cached page must not sit on the top screen forever
 if (location.hostname !== 'snake-app-pi.pages.dev') {
   document.getElementById('boostPlayBtn').style.display = 'none';
