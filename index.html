@@ -189,7 +189,7 @@
 "use strict";
 // ---------------- world constants ----------------
 const ARENA_R = 2200;            // arena radius (world units)
-const BUILD_V = 150;              // bump together with every publish; the update check below compares against the served page
+const BUILD_V = 151;              // bump together with every publish; the update check below compares against the served page
 const ORB_COUNT = 2600; // food doubled again (2026-11-10)
 const BOT_COUNT = 19; // 20 snakes in total, player included
 const BASE_SPEED = 2.35, BOOST_SPEED = 4.35;
@@ -1482,7 +1482,7 @@ let myId = null;
 try { myId = localStorage.getItem('snakePlayerId'); if (!myId) { myId = 'p' + Date.now().toString(36) + Math.floor(Math.random() * 1e6).toString(36); localStorage.setItem('snakePlayerId', myId); } } catch (e) { myId = 'p' + Date.now().toString(36); }
 let fbDb = null, rtDb = null, presenceRef = null, myRef = null, onlineReady = false;
 const remotes = new Map(); // id -> {name,color,score,alive,x,y,ang,pts,dispX,dispY,seenAt,droppedOrbs}
-const REMOTE_KEEP_MS = 5 * 60 * 1000; // a player who stops updating (app switch / break) stays visible as a still snake this long, so they never vanish and suddenly reappear on top of someone (Akira, 2026-12-10; 10 min at first, changed to 5 the same night)
+const REMOTE_KEEP_MS = 2 * 60 * 1000; // a player who stops updating (app switch / break) stays visible as a still snake this long, so they never vanish and suddenly reappear on top of someone (Akira, 2026-12-10; 10 min, then 5, then 2 the same night)
 function loadScript(src) { return new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = rej; document.head.appendChild(s); }); }
 function startSync() {
   loadScript('https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js')
@@ -1501,7 +1501,7 @@ function startSync() {
         if (!id || id === myId) return;
         const d = snap.val();
         const now = Date.now();
-        if (!d || now - (d.t || 0) > REMOTE_KEEP_MS) return; // no update for 5 min = gone
+        if (!d || now - (d.t || 0) > REMOTE_KEEP_MS) return; // no update for 2 min = gone
         let r = remotes.get(id);
         if (!r) { r = { dispX: d.x, dispY: d.y, droppedOrbs: false }; remotes.set(id, r); }
         const wasAlive = r.alive;
