@@ -191,7 +191,7 @@
 "use strict";
 // ---------------- world constants ----------------
 const ARENA_R = 2200;            // arena radius (world units)
-const BUILD_V = 160;              // bump together with every publish; the update check below compares against the served page
+const BUILD_V = 161;              // bump together with every publish; the update check below compares against the served page
 const ORB_COUNT = 2600; // food doubled again (2026-11-10)
 const BOT_COUNT = 19; // 20 snakes in total, player included
 const BASE_SPEED = 2.35, BOOST_SPEED = 4.35;
@@ -504,7 +504,8 @@ function buildSprites(color, spec) {
         for (const x of [35, 61]) { g.beginPath(); g.moveTo(x, 36); g.lineTo(x - 3, 94); g.stroke(); }
       };
       const faceR = (g) => { g.save(); g.translate(48, 48); g.rotate(Math.PI / 2); g.translate(-48, -48); face(g); g.restore(); }; // face bead baked rotated 90 degrees to the right, same as the other character skins
-      list = [beadCanvas(color, 1, faceR), beadCanvas(spec.color2 || '#0e3d2c', 1, cloak)];
+      const cloakL = (g) => { g.save(); g.translate(48, 48); g.rotate(-Math.PI / 2); g.translate(-48, -48); cloak(g); g.restore(); }; // cloak bead baked rotated 90 degrees to the left (Akira, 2026-12-11)
+      list = [beadCanvas(color, 1, faceR), beadCanvas(spec.color2 || '#0e3d2c', 1, cloakL)];
       break; }
     case 'muzan': { // むざん: white hat bead with a black band + black bead with wavy hair strands and a red eye, alternating
       const hat = (g) => {
