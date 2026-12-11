@@ -191,7 +191,7 @@
 "use strict";
 // ---------------- world constants ----------------
 const ARENA_R = 2200;            // arena radius (world units)
-const BUILD_V = 169;              // bump together with every publish; the update check below compares against the served page
+const BUILD_V = 170;              // bump together with every publish; the update check below compares against the served page
 const ORB_COUNT = 2600; // food doubled again (2026-11-10)
 const BOT_COUNT = 19; // 20 snakes in total, player included
 const BASE_SPEED = 2.35, BOOST_SPEED = 4.35;
@@ -917,7 +917,7 @@ function skinName(id) {
   if (id === 1555) return LANG === 'ja' ? 'いのすけ' : 'Inosuke';
   if (id === 1556) return LANG === 'ja' ? 'みかさ' : 'Mikasa';
   if (id === 1557) return LANG === 'ja' ? 'たあぼババ' : 'Taabo Baba';
-  if (id === 1558) return LANG === 'ja' ? 'よろい' : 'Yoroi';
+  if (id === 1558) return LANG === 'ja' ? 'よろい' : 'Armor';
   const spec = skinSpec(id);
   if (spec.pat === 'rainbow') return LANG === 'ja' ? '虹色' : 'Rainbow';
   const pat = SKIN_PAT_NAMES[LANG][spec.pat] || spec.pat;
