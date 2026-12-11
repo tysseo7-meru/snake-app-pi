@@ -189,7 +189,7 @@
 "use strict";
 // ---------------- world constants ----------------
 const ARENA_R = 2200;            // arena radius (world units)
-const BUILD_V = 154;              // bump together with every publish; the update check below compares against the served page
+const BUILD_V = 155;              // bump together with every publish; the update check below compares against the served page
 const ORB_COUNT = 2600; // food doubled again (2026-11-10)
 const BOT_COUNT = 19; // 20 snakes in total, player included
 const BASE_SPEED = 2.35, BOOST_SPEED = 4.35;
@@ -1176,9 +1176,15 @@ function checkDeaths() {
     if (Math.hypot(s.x, s.y) > ARENA_R - radiusOf(s) * 0.4) { killSnake(s); continue; }
     for (const o of snakes) {
       if (!o.alive || o === s) continue; // your own body never kills you (pass-through)
-      const skip = 4;
-      for (let i = skip; i < o.pts.length; i += 3) {
-        const p = o.pts[i], dx = s.x - p.x, dy = s.y - p.y, rr = radiusOf(o) * 0.92;
+      const skip = 4, on = o.pts.length;
+      for (let i = skip; i < on; i += 3) {
+        const p = o.pts[i], dx = s.x - p.x, dy = s.y - p.y;
+        // Collision radius follows the drawn taper (tail beads are drawn at
+        // 0.35r): a full-radius kill zone around a thin-looking tail killed
+        // players in empty-looking space near giant snakes (hksk7050 report
+        // 2026-12-11, hydellmills at score 358,784, radius ~455).
+        const tailT = Math.min(1, (on - i) / (on * 0.25 + 1));
+        const rr = radiusOf(o) * (0.35 + 0.65 * tailT) * 0.92;
         if (dx * dx + dy * dy < rr * rr) { killSnake(s, o === s ? null : o.name); break; }
       }
       if (!s.alive) break;
@@ -1649,9 +1655,15 @@ function checkRemoteDeaths() {
   if (player.graceUntil && performance.now() < player.graceUntil) return; // spawn protection
   for (const r of remotes.values()) {
     if (!r.alive) continue;
-    const rr = radiusOf(r) * 0.92;
-    for (let i = 4; i < r.pts.length; i += 3) {
-      const dx = player.x - r.pts[i].x, dy = player.y - r.pts[i].y;
+    const n = r.pts.length;
+    // Judge collision against the body as DRAWN: rendering shifts the trail
+    // by the interpolation offset (dispX/dispY lag), so raw pts could kill
+    // where nothing was visible yet. Radius follows the drawn tail taper.
+    const ox = r.dispX - r.x, oy = r.dispY - r.y;
+    for (let i = 4; i < n; i += 3) {
+      const tailT = Math.min(1, (n - i) / (n * 0.25 + 1));
+      const rr = radiusOf(r) * (0.35 + 0.65 * tailT) * 0.92;
+      const dx = player.x - (r.pts[i].x + ox), dy = player.y - (r.pts[i].y + oy);
       if (dx * dx + dy * dy < rr * rr) { killSnake(player, r.name); publishNow(); return; }
     }
   }
