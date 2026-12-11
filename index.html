@@ -189,7 +189,7 @@
 "use strict";
 // ---------------- world constants ----------------
 const ARENA_R = 2200;            // arena radius (world units)
-const BUILD_V = 156;              // bump together with every publish; the update check below compares against the served page
+const BUILD_V = 157;              // bump together with every publish; the update check below compares against the served page
 const ORB_COUNT = 2600; // food doubled again (2026-11-10)
 const BOT_COUNT = 19; // 20 snakes in total, player included
 const BASE_SPEED = 2.35, BOOST_SPEED = 4.35;
@@ -1574,6 +1574,11 @@ function startSync() {
         let r = remotes.get(id);
         if (!r) { r = { dispX: d.x, dispY: d.y, droppedOrbs: false }; remotes.set(id, r); }
         const wasAlive = r.alive;
+        // A snake that (re)appears or jumps far in one update (restart,
+        // reconnect after a drop) must not kill for a moment: it can land
+        // on top of a player who had no chance to see it coming
+        // (hksk7050 report 2026-12-11: hydellmills vanishing and returning).
+        if (d.alive && (r.x == null || Math.hypot(d.x - r.x, d.y - r.y) > 300 || now - (r.seenAt || 0) > 3000)) r.noKillUntil = now + 2000;
         Object.assign(r, { name: d.name, color: d.color, sk: (typeof d.sk === 'number' && d.sk >= 0) ? d.sk : null, sm: (d.sm === 1 || d.sm === 2 || d.sm === 3) ? d.sm : 0, score: d.score || 0, alive: !!d.alive,
                            x: d.x, y: d.y, ang: d.ang || 0, seenAt: (d.t && d.t < now) ? d.t : now,
                            pts: decodePts(d.pts) });
@@ -1663,6 +1668,7 @@ function checkRemoteDeaths() {
   if (player.graceUntil && performance.now() < player.graceUntil) return; // spawn protection
   for (const r of remotes.values()) {
     if (!r.alive) continue;
+    if (r.noKillUntil && Date.now() < r.noKillUntil) continue; // just (re)appeared or jumped: no kill yet
     const n = r.pts.length;
     // Judge collision against the body as DRAWN: rendering shifts the trail
     // by the interpolation offset (dispX/dispY lag), so raw pts could kill
