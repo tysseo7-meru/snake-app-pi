@@ -191,7 +191,7 @@
 "use strict";
 // ---------------- world constants ----------------
 const ARENA_R = 2200;            // arena radius (world units)
-const BUILD_V = 173;              // bump together with every publish; the update check below compares against the served page
+const BUILD_V = 174;              // bump together with every publish; the update check below compares against the served page
 const ORB_COUNT = 2600; // food doubled again (2026-11-10)
 const BOT_COUNT = 19; // 20 snakes in total, player included
 const BASE_SPEED = 2.35, BOOST_SPEED = 4.35;
@@ -609,11 +609,14 @@ function buildSprites(color, spec) {
         g.quadraticCurveTo(66, -6, 80, -2); g.quadraticCurveTo(94, 6, 98, 34);
         g.quadraticCurveTo(74, 44, 58, 34); g.quadraticCurveTo(48, 26, 38, 34);
         g.quadraticCurveTo(22, 44, -2, 34); g.closePath(); g.fill();
-        for (const s of [-1, 1]) { // pink ears standing up at the top corners, drawn over the hair
-          const ex = 48 + s * 31;
+        for (const s of [-1, 1]) { // big pink bow-like ears at the top corners, drawn over the hair
           g.beginPath(); g.fillStyle = '#f28b8b'; g.strokeStyle = '#2a2a2a'; g.lineWidth = 3; g.lineJoin = 'round';
-          g.moveTo(ex - 15, 26); g.quadraticCurveTo(ex - 13, -6, ex + s * 3, -9);
-          g.quadraticCurveTo(ex + 15, -4, ex + 16, 24); g.closePath(); g.fill(); g.stroke();
+          g.moveTo(48 + s * 6, 16);
+          g.quadraticCurveTo(48 + s * 22, 2, 48 + s * 38, -4);
+          g.quadraticCurveTo(48 + s * 52, 2, 48 + s * 50, 20);
+          g.quadraticCurveTo(48 + s * 56, 30, 48 + s * 44, 34);
+          g.quadraticCurveTo(48 + s * 24, 36, 48 + s * 10, 28);
+          g.closePath(); g.fill(); g.stroke();
         }
         g.strokeStyle = '#2a2a2a'; g.lineWidth = 2.6; g.lineCap = 'round';
         g.beginPath(); g.moveTo(-2, 34); g.quadraticCurveTo(22, 44, 38, 34);
@@ -626,6 +629,11 @@ function buildSprites(color, spec) {
           g.quadraticCurveTo(48 + s * 23, 47, 48 + s * 26, 44);
           g.stroke();
         }
+        g.lineWidth = 2.4; // wrinkles between the brows: wavy lines and dots
+        g.beginPath(); g.moveTo(36, 45); g.quadraticCurveTo(40, 41, 44, 44); g.stroke();
+        g.beginPath(); g.moveTo(52, 44); g.quadraticCurveTo(56, 41, 60, 45); g.stroke();
+        g.fillStyle = '#2a2a2a';
+        for (const dx of [46.5, 49.5]) { g.beginPath(); g.arc(dx, 44.5, 1.3, 0, 6.29); g.fill(); }
         for (const cx of [30, 66]) { // round eyes, white with a lower arc
           g.beginPath(); g.fillStyle = '#fff'; g.strokeStyle = '#2a2a2a'; g.lineWidth = 3;
           g.arc(cx, 58, 9.5, 0, 6.29); g.fill(); g.stroke();
