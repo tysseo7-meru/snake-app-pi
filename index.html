@@ -191,7 +191,7 @@
 "use strict";
 // ---------------- world constants ----------------
 const ARENA_R = 2200;            // arena radius (world units)
-const BUILD_V = 159;              // bump together with every publish; the update check below compares against the served page
+const BUILD_V = 160;              // bump together with every publish; the update check below compares against the served page
 const ORB_COUNT = 2600; // food doubled again (2026-11-10)
 const BOT_COUNT = 19; // 20 snakes in total, player included
 const BASE_SPEED = 2.35, BOOST_SPEED = 4.35;
@@ -490,12 +490,14 @@ function buildSprites(color, spec) {
         g.fillStyle = 'rgba(244,140,140,0.65)'; // blush
         for (const cx of [24, 72]) { g.beginPath(); g.ellipse(cx, 66, 7, 4, 0, 0, 6.29); g.fill(); }
         g.beginPath(); g.fillStyle = '#c73e4e'; g.ellipse(48, 70, 5.5, 6.5, 0, 0, 6.29); g.fill(); // open mouth
-        g.fillStyle = '#8e2434'; g.fillRect(-2, 84, 100, 14); // red scarf along the bottom
-        g.fillStyle = '#a82c40'; g.fillRect(-2, 84, 100, 5);
+        g.fillStyle = '#8e2434'; g.fillRect(-2, 72, 100, 26); // red scarf along the bottom, made bigger (Akira, 2026-12-11)
+        g.fillStyle = '#a82c40'; g.fillRect(-2, 72, 100, 8);
+        g.strokeStyle = 'rgba(90,16,28,0.8)'; g.lineWidth = 2.4;
+        for (const x of [24, 48, 72]) { g.beginPath(); g.moveTo(x, 78); g.lineTo(x - 3, 96); g.stroke(); }
       };
       const cloak = (g) => { // dark-green cloak with a red scarf band and fold lines
-        g.fillStyle = '#8e2434'; g.fillRect(-2, -2, 100, 26);
-        g.fillStyle = '#a82c40'; g.fillRect(-2, 18, 100, 6);
+        g.fillStyle = '#1a5c40'; g.fillRect(-2, -2, 100, 26); // top band green, not red (Akira, 2026-12-11)
+        g.fillStyle = '#22734f'; g.fillRect(-2, 18, 100, 6);
         g.strokeStyle = 'rgba(6,40,28,0.85)'; g.lineWidth = 3; g.lineCap = 'round';
         for (const x of [22, 48, 74]) { g.beginPath(); g.moveTo(x, 34); g.lineTo(x - 4, 96); g.stroke(); }
         g.strokeStyle = 'rgba(90,160,120,0.5)'; g.lineWidth = 2.2;
