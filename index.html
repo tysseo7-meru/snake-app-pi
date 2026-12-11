@@ -191,7 +191,7 @@
 "use strict";
 // ---------------- world constants ----------------
 const ARENA_R = 2200;            // arena radius (world units)
-const BUILD_V = 170;              // bump together with every publish; the update check below compares against the served page
+const BUILD_V = 171;              // bump together with every publish; the update check below compares against the served page
 const ORB_COUNT = 2600; // food doubled again (2026-11-10)
 const BOT_COUNT = 19; // 20 snakes in total, player included
 const BASE_SPEED = 2.35, BOOST_SPEED = 4.35;
@@ -1318,8 +1318,11 @@ function killSnake(s, byName) {
 function checkDeaths() {
   for (const s of snakes) {
     if (!s.alive) continue;
-    if (s.isPlayer && s.graceUntil && performance.now() < s.graceUntil) continue; // spawn protection
+    // The wall kills even during spawn/resume protection: grace used to skip
+    // this check too, so resuming from a break near the wall let the snake
+    // pass straight through it (hksk7050 screenshot 2026-12-11).
     if (Math.hypot(s.x, s.y) > ARENA_R - radiusOf(s) * 0.4) { killSnake(s, '__wall__'); continue; }
+    if (s.isPlayer && s.graceUntil && performance.now() < s.graceUntil) continue; // spawn protection (bodies only)
     for (const o of snakes) {
       if (!o.alive || o === s) continue; // your own body never kills you (pass-through)
       const skip = 4, on = o.pts.length;
