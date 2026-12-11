@@ -24,7 +24,9 @@
   :root { color-scheme: dark; }
   * { margin: 0; padding: 0; box-sizing: border-box; }
   html, body { height: 100%; overflow: hidden; background: #0b3236; }
-  body { font-family: -apple-system, "Hiragino Sans", "Noto Sans JP", sans-serif; color: #eef; }
+  body { font-family: -apple-system, "Hiragino Sans", "Noto Sans JP", sans-serif; color: #eef;
+         user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; } /* long-press must not select text / show the iOS copy bar mid-game (rakutochu report 2026-12-11) */
+  input { user-select: text; -webkit-user-select: text; }
   #game { position: fixed; inset: 0; display: block; touch-action: none; }
   .hud { position: fixed; z-index: 5; pointer-events: none; }
   #board { top: 58px; right: 10px; background: rgba(10,14,30,.62); border: 1px solid rgba(140,160,255,.25);
@@ -189,7 +191,7 @@
 "use strict";
 // ---------------- world constants ----------------
 const ARENA_R = 2200;            // arena radius (world units)
-const BUILD_V = 157;              // bump together with every publish; the update check below compares against the served page
+const BUILD_V = 158;              // bump together with every publish; the update check below compares against the served page
 const ORB_COUNT = 2600; // food doubled again (2026-11-10)
 const BOT_COUNT = 19; // 20 snakes in total, player included
 const BASE_SPEED = 2.35, BOOST_SPEED = 4.35;
