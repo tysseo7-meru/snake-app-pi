@@ -191,7 +191,7 @@
 "use strict";
 // ---------------- world constants ----------------
 const ARENA_R = 2200;            // arena radius (world units)
-const BUILD_V = 175;              // bump together with every publish; the update check below compares against the served page
+const BUILD_V = 176;              // bump together with every publish; the update check below compares against the served page
 const ORB_COUNT = 2600; // food doubled again (2026-11-10)
 const BOT_COUNT = 19; // 20 snakes in total, player included
 const BASE_SPEED = 2.35, BOOST_SPEED = 4.35;
@@ -602,25 +602,25 @@ function buildSprites(color, spec) {
       break; }
     case 'okoware': { // おこわれ: white face bead (pink hair with ears, worried brows, round eyes, pink cheeks) + white fluffy-fur bead with a pink spiky tail, alternating
       const face = (g) => {
-        g.fillStyle = '#f28b8b'; // pink patch like hachiware: two ear peaks on top, scalloped lower edge
-        g.beginPath();
-        g.moveTo(-2, 32);
-        g.lineTo(-2, -2); g.lineTo(12, -2);
-        g.quadraticCurveTo(23, 13, 34, 1); // left ear peak
-        g.lineTo(41, -2); g.lineTo(55, -2);
-        g.quadraticCurveTo(65, 12, 75, 0); // right ear peak
-        g.lineTo(84, -2); g.lineTo(98, -2); g.lineTo(98, 32);
-        g.quadraticCurveTo(80, 45, 62, 33); // scalloped hairline
-        g.quadraticCurveTo(53, 42, 48, 34);
-        g.quadraticCurveTo(38, 44, 20, 33);
-        g.quadraticCurveTo(6, 42, -2, 32);
-        g.closePath(); g.fill();
-        g.strokeStyle = '#2a2a2a'; g.lineWidth = 2.8; g.lineCap = 'round'; // outline along the hairline and ear dips
-        g.beginPath(); g.moveTo(-2, 32);
-        g.quadraticCurveTo(6, 42, 20, 33); g.quadraticCurveTo(38, 44, 48, 34);
-        g.quadraticCurveTo(53, 42, 62, 33); g.quadraticCurveTo(80, 45, 98, 32); g.stroke();
-        g.beginPath(); g.moveTo(12, -2); g.quadraticCurveTo(23, 13, 34, 1); g.stroke();
-        g.beginPath(); g.moveTo(55, -2); g.quadraticCurveTo(65, 12, 75, 0); g.stroke();
+        g.beginPath(); g.fillStyle = '#f28b8b'; // pink hair, wavy lower edge
+        g.moveTo(-2, 34);
+        g.quadraticCurveTo(2, 6, 16, -2); g.quadraticCurveTo(30, -6, 36, 8);
+        g.quadraticCurveTo(48, 2, 60, 8);
+        g.quadraticCurveTo(66, -6, 80, -2); g.quadraticCurveTo(94, 6, 98, 34);
+        g.quadraticCurveTo(74, 44, 58, 34); g.quadraticCurveTo(48, 26, 38, 34);
+        g.quadraticCurveTo(22, 44, -2, 34); g.closePath(); g.fill();
+        for (const s of [-1, 1]) { // big pink bow-like ears at the top corners, drawn over the hair
+          g.beginPath(); g.fillStyle = '#f28b8b'; g.strokeStyle = '#2a2a2a'; g.lineWidth = 3; g.lineJoin = 'round';
+          g.moveTo(48 + s * 6, 16);
+          g.quadraticCurveTo(48 + s * 22, 2, 48 + s * 38, -4);
+          g.quadraticCurveTo(48 + s * 52, 2, 48 + s * 50, 20);
+          g.quadraticCurveTo(48 + s * 56, 30, 48 + s * 44, 34);
+          g.quadraticCurveTo(48 + s * 24, 36, 48 + s * 10, 28);
+          g.closePath(); g.fill(); g.stroke();
+        }
+        g.strokeStyle = '#2a2a2a'; g.lineWidth = 2.8; g.lineCap = 'round';
+        g.beginPath(); g.moveTo(-2, 34); g.quadraticCurveTo(22, 44, 38, 34);
+        g.quadraticCurveTo(48, 26, 58, 34); g.quadraticCurveTo(74, 44, 98, 34); g.stroke();
         g.lineWidth = 2.4; // worried wavy brows
         for (const s of [-1, 1]) {
           g.beginPath();
@@ -634,11 +634,10 @@ function buildSprites(color, spec) {
         g.beginPath(); g.moveTo(52, 44); g.quadraticCurveTo(56, 41, 60, 45); g.stroke();
         g.fillStyle = '#2a2a2a';
         for (const dx of [46.5, 49.5]) { g.beginPath(); g.arc(dx, 44.5, 1.3, 0, 6.29); g.fill(); }
-        for (const cx of [30, 66]) { // round eyes, white with a lower arc
-          g.beginPath(); g.fillStyle = '#fff'; g.strokeStyle = '#2a2a2a'; g.lineWidth = 3;
-          g.arc(cx, 58, 9.5, 0, 6.29); g.fill(); g.stroke();
-          g.lineWidth = 2.4;
-          g.beginPath(); g.arc(cx, 59, 6.5, 0.35, 2.79); g.stroke();
+        for (const cx of [30, 66]) { // mostly-black round eyes with a white highlight low inside
+          g.beginPath(); g.fillStyle = '#1c1c1c';
+          g.arc(cx, 58, 10, 0, 6.29); g.fill();
+          g.beginPath(); g.fillStyle = '#fff'; g.ellipse(cx, 61.5, 5.5, 3.6, 0, 0, 6.29); g.fill();
         }
         for (const cx of [16, 80]) { // pink cheeks with hatch marks
           g.beginPath(); g.fillStyle = '#f6b8c8'; g.ellipse(cx, 70, 11, 7.5, 0, 0, 6.29); g.fill();
