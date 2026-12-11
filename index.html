@@ -191,7 +191,7 @@
 "use strict";
 // ---------------- world constants ----------------
 const ARENA_R = 2200;            // arena radius (world units)
-const BUILD_V = 177;              // bump together with every publish; the update check below compares against the served page
+const BUILD_V = 178;              // bump together with every publish; the update check below compares against the served page
 const ORB_COUNT = 2600; // food doubled again (2026-11-10)
 const BOT_COUNT = 19; // 20 snakes in total, player included
 const BASE_SPEED = 2.35, BOOST_SPEED = 4.35;
@@ -621,12 +621,11 @@ function buildSprites(color, spec) {
         g.strokeStyle = '#2a2a2a'; g.lineWidth = 2.8; g.lineCap = 'round';
         g.beginPath(); g.moveTo(-2, 34); g.quadraticCurveTo(22, 44, 38, 34);
         g.quadraticCurveTo(48, 26, 58, 34); g.quadraticCurveTo(74, 44, 98, 34); g.stroke();
-        g.lineWidth = 2.4; // worried wavy brows
+        g.lineWidth = 3.2; // angry brows: outer ends raised, slanting down toward the centre
         for (const s of [-1, 1]) {
           g.beginPath();
-          g.moveTo(48 + s * 8, 46);
-          g.quadraticCurveTo(48 + s * 14, 42, 48 + s * 19, 45);
-          g.quadraticCurveTo(48 + s * 23, 47, 48 + s * 26, 44);
+          g.moveTo(48 + s * 27, 40);
+          g.quadraticCurveTo(48 + s * 17, 43, 48 + s * 7, 48);
           g.stroke();
         }
         g.lineWidth = 2.4; // wrinkles between the brows: wavy lines and dots
@@ -644,10 +643,11 @@ function buildSprites(color, spec) {
           g.strokeStyle = '#c25b78'; g.lineWidth = 1.8;
           for (const dx of [-6, -2, 2, 6]) { g.beginPath(); g.moveTo(cx + dx - 2, 74); g.lineTo(cx + dx + 2, 67); g.stroke(); }
         }
-        g.strokeStyle = '#2a2a2a'; g.lineWidth = 2.4; // small omega mouth + dot below
-        g.beginPath(); g.moveTo(41, 70); g.quadraticCurveTo(44, 76, 48, 71);
-        g.quadraticCurveTo(52, 76, 55, 70); g.stroke();
-        g.beginPath(); g.fillStyle = '#2a2a2a'; g.arc(48, 79, 1.8, 0, 6.29); g.fill();
+        g.beginPath(); g.fillStyle = '#f6b8c8'; g.strokeStyle = '#2a2a2a'; g.lineWidth = 2.6; g.lineJoin = 'round'; // slightly open mouth, pink inside
+        g.moveTo(42, 68); g.quadraticCurveTo(48, 64, 54, 68);
+        g.quadraticCurveTo(55, 76, 52, 80); g.quadraticCurveTo(48, 82, 44, 80);
+        g.quadraticCurveTo(41, 76, 42, 68); g.closePath(); g.fill(); g.stroke();
+        g.beginPath(); g.fillStyle = '#2a2a2a'; g.arc(48, 86, 1.8, 0, 6.29); g.fill();
       };
       const fur = (g) => { // white fluffy fur with jagged outline and a pink spiky tail
         g.strokeStyle = '#2a2a2a'; g.lineWidth = 2.6; g.lineCap = 'round'; g.lineJoin = 'round';
