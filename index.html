@@ -191,7 +191,7 @@
 "use strict";
 // ---------------- world constants ----------------
 const ARENA_R = 2200;            // arena radius (world units)
-const BUILD_V = 166;              // bump together with every publish; the update check below compares against the served page
+const BUILD_V = 167;              // bump together with every publish; the update check below compares against the served page
 const ORB_COUNT = 2600; // food doubled again (2026-11-10)
 const BOT_COUNT = 19; // 20 snakes in total, player included
 const BASE_SPEED = 2.35, BOOST_SPEED = 4.35;
@@ -471,29 +471,37 @@ function buildSprites(color, spec) {
       list = [beadCanvas(color, 1, faceR), beadCanvas(spec.color2 || '#232c44', 1, peltL)];
       break; }
     case 'mikasa': { // みかさ: chibi face bead (dark bob hair, big black eyes, blush, red scarf) + dark-green cloak bead with a red scarf band, alternating
-      const face = (g) => {
-        g.fillStyle = '#2b2320'; // bob hair: top and both sides down to the chin
+      const face = (g) => { // remade from Akira's close-up reference (2026-12-11): tearful eyes, centre hair strands, scarf covering the lower face
+        g.fillStyle = '#1f1a17'; // hair: top and both sides
         g.beginPath(); g.moveTo(-2, 98); g.lineTo(-2, -2); g.lineTo(98, -2); g.lineTo(98, 98);
-        g.lineTo(76, 98); g.lineTo(74, 30); g.quadraticCurveTo(48, 16, 22, 30); g.lineTo(20, 98); g.closePath(); g.fill();
-        g.beginPath(); g.moveTo(48, -2); g.lineTo(58, -2); g.lineTo(50, 34); g.lineTo(42, 34); g.closePath(); g.fill(); // centre strand
-        g.strokeStyle = 'rgba(120,100,90,0.55)'; g.lineWidth = 2.4; g.lineCap = 'round'; // hair shine strands
-        for (const [x, y] of [[10, 18], [86, 18], [12, 52], [84, 52]]) { g.beginPath(); g.moveTo(x, y); g.lineTo(x, y + 22); g.stroke(); }
-        g.strokeStyle = '#7a5a3a'; g.lineWidth = 3; // brows
-        for (const s of [-1, 1]) { g.beginPath(); g.moveTo(48 + s * 8, 38); g.quadraticCurveTo(48 + s * 17, 34, 48 + s * 25, 37); g.stroke(); }
-        for (const cx of [31, 65]) { // big black eyes with lashes and highlights
-          g.beginPath(); g.fillStyle = '#17120f'; g.ellipse(cx, 52, 9.5, 10.5, 0, 0, 6.29); g.fill();
-          g.strokeStyle = '#17120f'; g.lineWidth = 3.4;
-          for (const dx of [-8, 0, 8]) { g.beginPath(); g.moveTo(cx + dx, 43); g.lineTo(cx + dx * 1.25, 37); g.stroke(); }
-          g.beginPath(); g.fillStyle = 'rgba(255,255,255,0.95)'; g.arc(cx - 3, 48, 2.6, 0, 6.29); g.fill();
-          g.beginPath(); g.arc(cx + 3.4, 56, 1.7, 0, 6.29); g.fill();
+        g.lineTo(82, 98); g.lineTo(80, 26); g.quadraticCurveTo(48, 10, 16, 26); g.lineTo(14, 98); g.closePath(); g.fill();
+        for (const [x0, x1, y1] of [[38, 34, 66], [48, 44, 78], [58, 56, 62]]) { // long centre strands over the face
+          g.beginPath(); g.moveTo(x0 - 5, -2); g.lineTo(x0 + 5, -2); g.lineTo(x1, y1); g.closePath(); g.fill();
         }
-        g.fillStyle = 'rgba(244,140,140,0.65)'; // blush
-        for (const cx of [24, 72]) { g.beginPath(); g.ellipse(cx, 66, 7, 4, 0, 0, 6.29); g.fill(); }
-        g.beginPath(); g.fillStyle = '#c73e4e'; g.ellipse(48, 70, 5.5, 6.5, 0, 0, 6.29); g.fill(); // open mouth
-        g.fillStyle = '#8e2434'; g.fillRect(-2, 72, 100, 26); // red scarf along the bottom, made bigger (Akira, 2026-12-11)
-        g.fillStyle = '#a82c40'; g.fillRect(-2, 72, 100, 8);
-        g.strokeStyle = 'rgba(90,16,28,0.8)'; g.lineWidth = 2.4;
-        for (const x of [24, 48, 72]) { g.beginPath(); g.moveTo(x, 78); g.lineTo(x - 3, 96); g.stroke(); }
+        g.strokeStyle = '#5a4632'; g.lineWidth = 3.2; g.lineCap = 'round'; // brows, raised in the middle
+        for (const s of [-1, 1]) { g.beginPath(); g.moveTo(48 + s * 10, 30); g.quadraticCurveTo(48 + s * 20, 24, 48 + s * 30, 29); g.stroke(); }
+        for (const cx of [27, 69]) { // large tearful eyes
+          g.beginPath(); g.fillStyle = '#f4ead8'; g.ellipse(cx, 46, 13.5, 10, 0, 0, 6.29); g.fill();
+          g.beginPath(); g.fillStyle = '#241a12'; g.ellipse(cx, 46, 9, 9.5, 0, 0, 6.29); g.fill();
+          g.beginPath(); g.fillStyle = '#0d0906'; g.arc(cx, 47, 4.4, 0, 6.29); g.fill();
+          g.beginPath(); g.fillStyle = 'rgba(255,240,200,0.95)'; g.arc(cx + 3.4, 41.5, 2.7, 0, 6.29); g.fill();
+          g.beginPath(); g.arc(cx - 3.6, 50.5, 1.6, 0, 6.29); g.fill();
+          g.strokeStyle = '#17120f'; g.lineWidth = 4.6; // thick upper lid
+          g.beginPath(); g.moveTo(cx - 13, 44); g.quadraticCurveTo(cx, 33, cx + 13, 44); g.stroke();
+          g.strokeStyle = 'rgba(255,255,255,0.9)'; g.lineWidth = 2.6; // tear line along the lower lid
+          g.beginPath(); g.moveTo(cx - 11, 54); g.quadraticCurveTo(cx, 58, cx + 11, 54); g.stroke();
+          g.strokeStyle = 'rgba(240,248,255,0.85)'; g.lineWidth = 3; // tear streaming down
+          const tx = cx + (cx < 48 ? -9 : 9);
+          g.beginPath(); g.moveTo(tx, 55); g.quadraticCurveTo(tx - 1.5, 66, tx, 76); g.stroke();
+        }
+        g.strokeStyle = 'rgba(150,100,70,0.8)'; g.lineWidth = 2.2; // nose shadow
+        g.beginPath(); g.moveTo(50, 60); g.lineTo(47.5, 68); g.stroke();
+        g.fillStyle = '#6e2a22'; // scarf covering the lower face, wavy top edge
+        g.beginPath(); g.moveTo(-2, 98); g.lineTo(-2, 80);
+        g.quadraticCurveTo(24, 68, 48, 76); g.quadraticCurveTo(74, 84, 98, 74);
+        g.lineTo(98, 98); g.closePath(); g.fill();
+        g.strokeStyle = 'rgba(40,10,8,0.7)'; g.lineWidth = 2.6;
+        g.beginPath(); g.moveTo(-2, 88); g.quadraticCurveTo(40, 78, 98, 84); g.stroke();
       };
       const cloak = (g) => { // dark-green cloak with a red scarf band and fold lines
         g.fillStyle = '#8e2434'; g.fillRect(-2, -2, 100, 26); // top band back to red (Akira, 2026-12-11: green tried in v160, reverted)
