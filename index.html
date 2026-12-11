@@ -191,7 +191,7 @@
 "use strict";
 // ---------------- world constants ----------------
 const ARENA_R = 2200;            // arena radius (world units)
-const BUILD_V = 172;              // bump together with every publish; the update check below compares against the served page
+const BUILD_V = 173;              // bump together with every publish; the update check below compares against the served page
 const ORB_COUNT = 2600; // food doubled again (2026-11-10)
 const BOT_COUNT = 19; // 20 snakes in total, player included
 const BASE_SPEED = 2.35, BOOST_SPEED = 4.35;
@@ -609,6 +609,12 @@ function buildSprites(color, spec) {
         g.quadraticCurveTo(66, -6, 80, -2); g.quadraticCurveTo(94, 6, 98, 34);
         g.quadraticCurveTo(74, 44, 58, 34); g.quadraticCurveTo(48, 26, 38, 34);
         g.quadraticCurveTo(22, 44, -2, 34); g.closePath(); g.fill();
+        for (const s of [-1, 1]) { // pink ears standing up at the top corners, drawn over the hair
+          const ex = 48 + s * 31;
+          g.beginPath(); g.fillStyle = '#f28b8b'; g.strokeStyle = '#2a2a2a'; g.lineWidth = 3; g.lineJoin = 'round';
+          g.moveTo(ex - 15, 26); g.quadraticCurveTo(ex - 13, -6, ex + s * 3, -9);
+          g.quadraticCurveTo(ex + 15, -4, ex + 16, 24); g.closePath(); g.fill(); g.stroke();
+        }
         g.strokeStyle = '#2a2a2a'; g.lineWidth = 2.6; g.lineCap = 'round';
         g.beginPath(); g.moveTo(-2, 34); g.quadraticCurveTo(22, 44, 38, 34);
         g.quadraticCurveTo(48, 26, 58, 34); g.quadraticCurveTo(74, 44, 98, 34); g.stroke();
