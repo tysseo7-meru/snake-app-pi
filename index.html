@@ -191,7 +191,7 @@
 "use strict";
 // ---------------- world constants ----------------
 const ARENA_R = 2200;            // arena radius (world units)
-const BUILD_V = 167;              // bump together with every publish; the update check below compares against the served page
+const BUILD_V = 168;              // bump together with every publish; the update check below compares against the served page
 const ORB_COUNT = 2600; // food doubled again (2026-11-10)
 const BOT_COUNT = 19; // 20 snakes in total, player included
 const BASE_SPEED = 2.35, BOOST_SPEED = 4.35;
@@ -496,7 +496,7 @@ function buildSprites(color, spec) {
         }
         g.strokeStyle = 'rgba(150,100,70,0.8)'; g.lineWidth = 2.2; // nose shadow
         g.beginPath(); g.moveTo(50, 60); g.lineTo(47.5, 68); g.stroke();
-        g.fillStyle = '#6e2a22'; // scarf covering the lower face, wavy top edge
+        g.fillStyle = '#8e2434'; // scarf covering the lower face, wavy top edge; same red as bead 2 (Akira, 2026-12-11)
         g.beginPath(); g.moveTo(-2, 98); g.lineTo(-2, 80);
         g.quadraticCurveTo(24, 68, 48, 76); g.quadraticCurveTo(74, 84, 98, 74);
         g.lineTo(98, 98); g.closePath(); g.fill();
