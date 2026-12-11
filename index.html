@@ -191,7 +191,7 @@
 "use strict";
 // ---------------- world constants ----------------
 const ARENA_R = 2200;            // arena radius (world units)
-const BUILD_V = 164;              // bump together with every publish; the update check below compares against the served page
+const BUILD_V = 165;              // bump together with every publish; the update check below compares against the served page
 const ORB_COUNT = 2600; // food doubled again (2026-11-10)
 const BOT_COUNT = 19; // 20 snakes in total, player included
 const BASE_SPEED = 2.35, BOOST_SPEED = 4.35;
@@ -504,8 +504,8 @@ function buildSprites(color, spec) {
         for (const x of [35, 61]) { g.beginPath(); g.moveTo(x, 36); g.lineTo(x - 3, 94); g.stroke(); }
       };
       const faceR = (g) => { g.save(); g.translate(48, 48); g.rotate(Math.PI / 2); g.translate(-48, -48); face(g); g.restore(); }; // face bead baked rotated 90 degrees to the right, same as the other character skins
-      const cloakL = (g) => { g.save(); g.translate(48, 48); g.rotate(-Math.PI / 2); g.translate(-48, -48); cloak(g); g.restore(); }; // cloak bead baked rotated 90 degrees to the left (Akira, 2026-12-11)
-      list = [beadCanvas(color, 1, faceR), beadCanvas(spec.color2 || '#0e3d2c', 1, cloakL)];
+      const cloakR = (g) => { g.save(); g.translate(48, 48); g.rotate(Math.PI / 2); g.translate(-48, -48); cloak(g); g.restore(); }; // cloak bead baked rotated 90 degrees to the right (Akira, 2026-12-11; left tried in v161)
+      list = [beadCanvas(color, 1, faceR), beadCanvas(spec.color2 || '#0e3d2c', 1, cloakR)];
       break; }
     case 'taabobaba': { // たあぼババ: maneki-neko face bead (orange inner ears, brown forehead patch, big oval eyes, whiskers, red collar with bell) + white bead with a gold koban coin, alternating
       const face = (g) => {
