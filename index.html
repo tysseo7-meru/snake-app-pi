@@ -191,7 +191,7 @@
 "use strict";
 // ---------------- world constants ----------------
 const ARENA_R = 2200;            // arena radius (world units)
-const BUILD_V = 171;              // bump together with every publish; the update check below compares against the served page
+const BUILD_V = 172;              // bump together with every publish; the update check below compares against the served page
 const ORB_COUNT = 2600; // food doubled again (2026-11-10)
 const BOT_COUNT = 19; // 20 snakes in total, player included
 const BASE_SPEED = 2.35, BOOST_SPEED = 4.35;
@@ -600,6 +600,62 @@ function buildSprites(color, spec) {
       const faceR = (g) => { g.save(); g.translate(48, 48); g.rotate(Math.PI / 2); g.translate(-48, -48); face(g); g.restore(); }; // face bead baked rotated 90 degrees to the right, same as the other character skins
       list = [beadCanvas(color, 1, faceR), beadCanvas(spec.color2 || '#cfa878', 1, plate)];
       break; }
+    case 'okoware': { // おこわれ: white face bead (pink hair with ears, worried brows, round eyes, pink cheeks) + white fluffy-fur bead with a pink spiky tail, alternating
+      const face = (g) => {
+        g.beginPath(); g.fillStyle = '#f28b8b'; // pink hair with two ear bumps, wavy lower edge
+        g.moveTo(-2, 34);
+        g.quadraticCurveTo(2, 6, 16, -2); g.quadraticCurveTo(30, -6, 36, 8);
+        g.quadraticCurveTo(48, 2, 60, 8);
+        g.quadraticCurveTo(66, -6, 80, -2); g.quadraticCurveTo(94, 6, 98, 34);
+        g.quadraticCurveTo(74, 44, 58, 34); g.quadraticCurveTo(48, 26, 38, 34);
+        g.quadraticCurveTo(22, 44, -2, 34); g.closePath(); g.fill();
+        g.strokeStyle = '#2a2a2a'; g.lineWidth = 2.6; g.lineCap = 'round';
+        g.beginPath(); g.moveTo(-2, 34); g.quadraticCurveTo(22, 44, 38, 34);
+        g.quadraticCurveTo(48, 26, 58, 34); g.quadraticCurveTo(74, 44, 98, 34); g.stroke();
+        g.lineWidth = 2.4; // worried wavy brows
+        for (const s of [-1, 1]) {
+          g.beginPath();
+          g.moveTo(48 + s * 8, 46);
+          g.quadraticCurveTo(48 + s * 14, 42, 48 + s * 19, 45);
+          g.quadraticCurveTo(48 + s * 23, 47, 48 + s * 26, 44);
+          g.stroke();
+        }
+        for (const cx of [30, 66]) { // round eyes, white with a lower arc
+          g.beginPath(); g.fillStyle = '#fff'; g.strokeStyle = '#2a2a2a'; g.lineWidth = 3;
+          g.arc(cx, 58, 9.5, 0, 6.29); g.fill(); g.stroke();
+          g.lineWidth = 2.4;
+          g.beginPath(); g.arc(cx, 59, 6.5, 0.35, 2.79); g.stroke();
+        }
+        for (const cx of [16, 80]) { // pink cheeks with hatch marks
+          g.beginPath(); g.fillStyle = '#f6b8c8'; g.ellipse(cx, 70, 11, 7.5, 0, 0, 6.29); g.fill();
+          g.strokeStyle = '#c25b78'; g.lineWidth = 1.8;
+          for (const dx of [-6, -2, 2, 6]) { g.beginPath(); g.moveTo(cx + dx - 2, 74); g.lineTo(cx + dx + 2, 67); g.stroke(); }
+        }
+        g.strokeStyle = '#2a2a2a'; g.lineWidth = 2.4; // small omega mouth + dot below
+        g.beginPath(); g.moveTo(41, 70); g.quadraticCurveTo(44, 76, 48, 71);
+        g.quadraticCurveTo(52, 76, 55, 70); g.stroke();
+        g.beginPath(); g.fillStyle = '#2a2a2a'; g.arc(48, 79, 1.8, 0, 6.29); g.fill();
+      };
+      const fur = (g) => { // white fluffy fur with jagged outline and a pink spiky tail
+        g.strokeStyle = '#2a2a2a'; g.lineWidth = 2.6; g.lineCap = 'round'; g.lineJoin = 'round';
+        g.beginPath(); // jagged fur edge down the left and bottom
+        let x = 6, y = -2; g.moveTo(x, y);
+        while (y < 92) { y += 9; g.lineTo(x + ((y / 9) % 2 ? 9 : -3), y); }
+        g.stroke();
+        g.beginPath(); g.fillStyle = '#f28b8b'; // pink spiky tail on the right
+        const pts = [[58, 30], [66, 18], [70, 30], [80, 20], [82, 34], [94, 30], [90, 44], [98, 48], [88, 56], [94, 66], [80, 64], [78, 76], [68, 64], [58, 70], [62, 56], [52, 48], [62, 42]];
+        g.moveTo(pts[0][0], pts[0][1]);
+        for (const [px, py] of pts.slice(1)) g.lineTo(px, py);
+        g.closePath(); g.fill(); g.stroke();
+        g.lineWidth = 2; // motion lines
+        for (const [lx, ly] of [[44, 22], [40, 40], [46, 76]]) {
+          g.beginPath(); g.moveTo(lx, ly); g.lineTo(lx - 3, ly + 12); g.stroke();
+        }
+        g.beginPath(); g.fillStyle = '#f6b8c8'; g.ellipse(20, 66, 9, 6, 0, 0, 6.29); g.fill(); // cheek hint
+      };
+      const faceR = (g) => { g.save(); g.translate(48, 48); g.rotate(Math.PI / 2); g.translate(-48, -48); face(g); g.restore(); }; // face bead baked rotated 90 degrees to the right, same as the other character skins
+      list = [beadCanvas(color, 1, faceR), beadCanvas(spec.color2 || '#ffffff', 1, fur)];
+      break; }
     case 'muzan': { // むざん: white hat bead with a black band + black bead with wavy hair strands and a red eye, alternating
       const hat = (g) => {
         g.fillStyle = '#191922'; g.fillRect(-2, 38, 100, 20);
@@ -722,7 +778,7 @@ function skinSpritesFor(id) {
 // IDs 0-11 are the free patterns. ID 12 is a designed pattern (black with a
 // gold stripe). IDs 13-999 are generated deterministically from the ID, so
 // every client renders the same catalog from the ID alone.
-const SKIN_TOTAL = 1559, SKIN_FREE = 12, SKIN_REWARD_ID = 12;
+const SKIN_TOTAL = 1560, SKIN_FREE = 12, SKIN_REWARD_ID = 12;
 const SKIN_PATS = ['bead', 'bands', 'spots', 'camo', 'scales', 'stripe', 'tiger', 'rainbow'];
 function skinRng(seed) { let a = seed >>> 0; return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 function hslHex(h, s, l) { s /= 100; l /= 100; const a = s * Math.min(l, 1 - l); const f = n => { const k = (n + h / 30) % 12; return l - a * Math.max(-1, Math.min(k - 3, Math.min(9 - k, 1))); }; const to = x => Math.round(255 * x).toString(16).padStart(2, '0'); return '#' + to(f(0)) + to(f(8)) + to(f(4)); }
@@ -769,6 +825,7 @@ function skinSpec(id) {
     else if (k === 556) spec = { color: '#ffd9b8', pat: 'mikasa', accent: '#8e2434', color2: '#0e3d2c' }; // みかさ: chibi face bead + dark-green cloak bead, alternating
     else if (k === 557) spec = { color: '#ffffff', pat: 'taabobaba', accent: '#e86a17', color2: '#ffffff' }; // たあぼババ: maneki-neko face bead + gold koban bead, alternating
     else if (k === 558) spec = { color: '#d9b98a', pat: 'yoroi', accent: '#7e2a2a', color2: '#cfa878' }; // よろい: armored-titan face bead + armor-plate bead, alternating
+    else if (k === 559) spec = { color: '#ffffff', pat: 'okoware', accent: '#f28b8b', color2: '#ffffff' }; // おこわれ: pink-haired face bead + fluffy-fur bead with pink tail, alternating
     else { // cross sets: gold/silver/gray/white x the 9 hues, and the 9 hues x gold/silver/gray/white
       const hues = [0, 30, 55, 85, 130, 178, 222, 272, 318];
       const tones = [
@@ -918,6 +975,7 @@ function skinName(id) {
   if (id === 1556) return LANG === 'ja' ? 'みかさ' : 'Mikasa';
   if (id === 1557) return LANG === 'ja' ? 'たあぼババ' : 'Taabo Baba';
   if (id === 1558) return LANG === 'ja' ? 'よろい' : 'Armor';
+  if (id === 1559) return LANG === 'ja' ? 'おこわれ' : 'Okoware';
   const spec = skinSpec(id);
   if (spec.pat === 'rainbow') return LANG === 'ja' ? '虹色' : 'Rainbow';
   const pat = SKIN_PAT_NAMES[LANG][spec.pat] || spec.pat;
