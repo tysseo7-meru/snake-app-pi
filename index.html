@@ -77,7 +77,7 @@
   .skincell button.buy { border-color: #c9a227; background: rgba(201,162,39,.2); color: #ffd75e; }
   .skincell .lock { font-size: 10px; color: #8fa0cc; margin-top: 4px; line-height: 1.5; }
   .skincell .lock.tap { cursor: pointer; color: #aee2ff; text-decoration: underline; }
-  .modeRow { border: 2px solid rgba(140,160,255,.25); border-radius: 12px; padding: 8px 4px; margin: 0 auto 10px; text-align: center; cursor: pointer; background: rgba(16,22,44,.85); max-width: 320px; }
+  .modeRow { border: 2px solid rgba(140,160,255,.25); border-radius: 12px; padding: 3px 4px; margin: 0 auto 6px; text-align: center; cursor: pointer; background: rgba(16,22,44,.85); max-width: 320px; }
   .modeRow.sel { border-color: #ffd75e; background: rgba(201,162,39,.16); }
   .langrow { display: flex; gap: 8px; }
   .langbtn { font-size: 13px !important; padding: 6px 18px !important; background: #1a2447 !important;
@@ -157,24 +157,26 @@
   <p id="verTagStart" style="margin:6px 0 0;text-align:center;font-size:11px;color:rgba(160,175,220,0.9)"></p>
 </div>
 
-<div id="skinScr" class="hidden" style="position:fixed;inset:0;z-index:40;background:rgba(6,9,20,.94);overflow-y:auto;padding:18px 12px 40px">
-  <h2 id="skinTitle" style="text-align:center;color:#aee2ff;font-size:20px;margin:6px 0 2px">ヘビの模様</h2>
-  <p id="skinInfo" style="text-align:center;color:#9fb4ff;font-size:12px;margin:0 0 10px"></p>
-  <div style="text-align:center;margin-bottom:10px">
+<div id="skinScr" class="hidden" style="position:fixed;inset:0;z-index:40;background:rgba(6,9,20,.94);display:flex;flex-direction:column;padding:14px 12px 10px;box-sizing:border-box">
+  <h2 id="skinTitle" style="text-align:center;color:#aee2ff;font-size:20px;margin:2px 0 2px">ヘビの模様</h2>
+  <p id="skinInfo" style="text-align:center;color:#9fb4ff;font-size:12px;margin:0 0 8px"></p>
+  <div style="text-align:center;margin-bottom:8px">
     <button id="skinTabOwned" class="skintab">着せ替え</button>
     <button id="skinTabAll" class="skintab">手に入れる</button>
     <button id="skinOrder" class="skintab">古い順</button>
     <button id="skinClose" class="skintab">閉じる</button>
   </div>
-  <div id="skinGrid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px;max-width:640px;margin:0 auto"></div>
-  <div style="text-align:center;margin-top:12px"><button id="skinMore" class="skintab">もっと見る</button></div>
-</div>
-
-<div id="skinModeScr" class="hidden" style="position:fixed;inset:0;z-index:45;background:rgba(6,9,20,.96);overflow-y:auto;padding:18px 12px 40px">
-  <h2 id="skinModeTitle" style="text-align:center;color:#aee2ff;font-size:20px;margin:6px 0 12px">ヘビ表示設定</h2>
-  <div style="text-align:center;margin-bottom:14px"><button id="skinEye" class="skintab">目玉：オン</button></div>
-  <div id="skinModeRows"></div>
-  <div style="text-align:center;margin-top:16px"><button id="skinModeBack" class="skintab">もどる</button></div>
+  <div id="skinGridWrap" style="flex:1 1 auto;overflow-y:auto;min-height:0;padding-bottom:6px">
+    <div id="skinGrid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px;max-width:640px;margin:0 auto"></div>
+    <div style="text-align:center;margin-top:12px"><button id="skinMore" class="skintab">もっと見る</button></div>
+  </div>
+  <div id="skinModePanel" style="flex:0 0 auto;border-top:1px solid rgba(120,150,255,.35);padding-top:8px;margin-top:6px">
+    <div style="display:flex;align-items:center;justify-content:center;gap:14px;margin-bottom:8px">
+      <h2 id="skinModeTitle" style="color:#aee2ff;font-size:17px;margin:0">ヘビ表示設定</h2>
+      <button id="skinEye" class="skintab">目玉：オン</button>
+    </div>
+    <div id="skinModeRows"></div>
+  </div>
 </div>
 
 <div id="overScr" class="screen hidden">
@@ -191,7 +193,7 @@
 "use strict";
 // ---------------- world constants ----------------
 const ARENA_R = 2200;            // arena radius (world units)
-const BUILD_V = 180;              // bump together with every publish; the update check below compares against the served page
+const BUILD_V = 181;              // bump together with every publish; the update check below compares against the served page
 const ORB_COUNT = 2600; // food doubled again (2026-11-10)
 const BOT_COUNT = 19; // 20 snakes in total, player included
 const BASE_SPEED = 2.35, BOOST_SPEED = 4.35;
@@ -1042,9 +1044,9 @@ function skinName(id) {
   return LANG === 'ja' ? base + pat : base + ' ' + pat;
 }
 // ---------------- pattern picker: dress-up page + ticket page ----------------
-let skinTab = 'owned', skinShown = 60, skinArmId = -2, skinOrder = 'old'; // skinOrder: 'old' = ID order, 'new' = newest first (saved per Pi user)
+let skinTab = 'owned', skinShown = 60, skinArmId = -2, skinOrder = 'old', skinScrollEq = false; // skinScrollEq: after the next render, scroll the grid so the equipped pattern is visible // skinOrder: 'old' = ID order, 'new' = newest first (saved per Pi user)
 function updateSkinBtn() { const b = document.getElementById('skinBtn'); if (b) b.textContent = T('skBtn') + (skinEquipped >= 0 ? '：' + skinName(skinEquipped) : ''); }
-function openSkins() { loadSkinsLocal(); loadSkinOrderLocal(); skinTab = 'owned'; skinShown = 60; skinArmId = -2; renderSkins(); document.getElementById('skinScr').classList.remove('hidden'); }
+function openSkins() { loadSkinsLocal(); loadSkinOrderLocal(); skinTab = 'owned'; skinShown = 60; skinArmId = -2; skinScrollEq = true; renderSkins(); document.getElementById('skinScr').classList.remove('hidden'); }
 function closeSkins() { document.getElementById('skinScr').classList.add('hidden'); }
 function skinPreview(cv, id) {
   const g = cv.getContext('2d');
@@ -1067,6 +1069,8 @@ function renderSkins() {
   document.getElementById('skinTabOwned').classList.toggle('sel', skinTab === 'owned');
   document.getElementById('skinTabAll').classList.toggle('sel', skinTab === 'shop');
   document.getElementById('skinOrder').textContent = T(skinOrder === 'new' ? 'skOrderNew' : 'skOrderOld');
+  const wrap = document.getElementById('skinGridWrap'); const keepScroll = wrap.scrollTop;
+  document.getElementById('skinModePanel').style.display = skinTab === 'owned' ? '' : 'none';
   const grid = document.getElementById('skinGrid'); grid.innerHTML = '';
   let ids = [];
   if (skinTab === 'owned') { ids.push(-1); for (let i = 0; i < SKIN_TOTAL; i++) if (skinIsOwned(i)) ids.push(i); }
@@ -1084,13 +1088,14 @@ function renderSkins() {
     const head = (skinTab === 'owned' && ids[0] === -1) ? [ids[0]] : [];
     ids = head.concat(ids.slice(head.length).reverse());
   }
+  if (skinScrollEq && skinTab === 'owned') { const ei = ids.indexOf(skinEquipped); if (ei >= skinShown) skinShown = ei + 1; }
   for (const id of ids.slice(0, skinShown)) {
-    const cell = document.createElement('div'); cell.className = 'skincell';
+    const cell = document.createElement('div'); cell.className = 'skincell'; cell.dataset.id = id;
     const cv = document.createElement('canvas'); cv.width = 88; cv.height = 32; skinPreview(cv, id); cell.appendChild(cv);
     const no = document.createElement('div'); no.className = 'no'; no.textContent = id < 0 ? T('skRandom') : skinName(id); cell.appendChild(no);
     if (skinTab === 'owned') {
-      if (id === skinEquipped || (id < 0 && skinEquipped < 0)) { const d = document.createElement('div'); d.className = 'lock'; d.textContent = '● ' + T('skEquipped'); if (id >= 0) { d.classList.add('tap'); d.addEventListener('click', () => openSkinMode(id)); } cell.appendChild(d); }
-      else { const b = document.createElement('button'); b.textContent = T('skEquip'); b.addEventListener('click', () => { skinEquipped = id; saveSkins(); updateSkinBtn(); renderSkins(); }); cell.appendChild(b); }
+      if (id === skinEquipped || (id < 0 && skinEquipped < 0)) { const d = document.createElement('div'); d.className = 'lock'; d.textContent = '● ' + T('skEquipped');  cell.appendChild(d); }
+      else { const b = document.createElement('button'); b.textContent = T('skEquip'); b.addEventListener('click', () => { skinEquipped = id; saveSkins(); updateSkinBtn(); skinScrollEq = true; renderSkins(); }); cell.appendChild(b); }
     } else {
       if (ticketBal > 0) { const b = document.createElement('button'); b.className = 'buy'; b.textContent = skinArmId === id ? T('skGetConfirm') : T('skGet'); b.addEventListener('click', () => { if (skinArmId === id) buyWithTicket(id); else { skinArmId = id; renderSkins(); } }); cell.appendChild(b); }
       else { const d = document.createElement('div'); d.className = 'lock'; d.textContent = T('skNoTicket'); cell.appendChild(d); }
@@ -1098,9 +1103,15 @@ function renderSkins() {
     grid.appendChild(cell);
   }
   document.getElementById('skinMore').style.display = ids.length > skinShown ? '' : 'none';
+  renderSkinMode();
+  if (skinScrollEq && skinTab === 'owned') {
+    skinScrollEq = false;
+    const cell = grid.querySelector('[data-id="' + skinEquipped + '"]');
+    if (cell) requestAnimationFrame(() => { wrap.scrollTop = Math.max(0, cell.offsetTop - (wrap.clientHeight - cell.offsetHeight) / 2); });
+  } else wrap.scrollTop = keepScroll;
 }
 // ---------------- snake display settings: per-skin bead sequence ----------------
-let skinModeScrId = -1;
+let skinModeScrId = -1; // kept for compatibility; the settings panel always targets the equipped pattern
 function drawBeadRow(cv, id, mode, n, size, gap) {
   const g = cv.getContext('2d');
   g.clearRect(0, 0, cv.width, cv.height);
@@ -1118,16 +1129,13 @@ function drawBeadRow(cv, id, mode, n, size, gap) {
     g.beginPath(); g.fillStyle = '#14181f'; g.arc(4 + size * 0.13, 4 + size / 2, size * 0.09, 0, 6.29); g.fill();
   }
 }
-function openSkinMode(id) {
-  skinModeScrId = id;
-  document.getElementById('skinModeTitle').textContent = T('skModeTitle');
-  document.getElementById('skinModeBack').textContent = T('skBack');
-  renderSkinMode();
-  document.getElementById('skinModeScr').classList.remove('hidden');
-}
 function renderSkinMode() {
-  const id = skinModeScrId;
-  if (id < 0) return;
+  const id = skinEquipped;
+  skinModeScrId = id;
+  document.getElementById('skinModeTitle').textContent = T('skModeTitle') + (id >= 0 ? '：' + skinName(id) : '');
+  const rows0 = document.getElementById('skinModeRows');
+  document.getElementById('skinEye').style.display = id >= 0 ? '' : 'none';
+  if (id < 0) { rows0.innerHTML = ''; return; }
   document.getElementById('skinEye').textContent = T(skinEyeOf(id) ? 'skEyeOn' : 'skEyeOff');
   const cur = skinModeOf(id);
   const rows = document.getElementById('skinModeRows'); rows.innerHTML = '';
@@ -1147,12 +1155,11 @@ function setSkinMode(id, m) {
   renderSkinMode();
   renderSkins();
 }
-document.getElementById('skinModeBack').addEventListener('click', () => document.getElementById('skinModeScr').classList.add('hidden'));
 function buyWithTicket(id) {
   if (ticketBal <= 0 || skinIsOwned(id)) return;
   ticketBal -= 1; ticketSkins.add(id); skinEquipped = id; skinArmId = -2;
   saveSkins(); updateSkinBtn();
-  skinTab = 'owned'; skinShown = 60; renderSkins();
+  skinTab = 'owned'; skinShown = 60; skinScrollEq = true; renderSkins();
 }
 document.getElementById('skinBtn').addEventListener('click', openSkins);
 document.getElementById('skinClose').addEventListener('click', closeSkins);
@@ -1162,19 +1169,19 @@ document.getElementById('skinOrder').addEventListener('click', () => {
   skinOrder = skinOrder === 'new' ? 'old' : 'new';
   saveSkinOrderLocal();
   if (fbDb) { try { fbDb.collection('snakeSkins').doc(scoreDocId()).set({ order: skinOrder, orderReset: SKIN_ORDER_RESET, u: Date.now() }, { merge: true }).catch(() => {}); } catch (e) {} }
-  skinShown = 60; renderSkins();
+  skinShown = 60; skinScrollEq = true; renderSkins();
 });
 document.getElementById('skinMore').addEventListener('click', () => { skinShown += 60; renderSkins(); });
 let skinEye = true; // eye switch: the in-game default head eyes AND the picker head mark; device-local, default ON (the eyes were always drawn before the switch existed); stored '0' turns them off
 try { skinEye = localStorage.getItem('snakeEyeMark') !== '0'; } catch (e) {}
 document.getElementById('skinEye').addEventListener('click', () => {
-  const id = skinModeScrId;
+  const id = skinEquipped;
   if (id < 0) return;
   skinEyes[id] = skinEyeOf(id) ? 0 : 1; // per-skin from v147 on; the old device-wide switch stays as the default for skins never set here
   saveSkins();
   document.getElementById('skinEye').textContent = T(skinEyeOf(id) ? 'skEyeOn' : 'skEyeOff');
   renderSkins();
-  if (!document.getElementById('skinModeScr').classList.contains('hidden')) renderSkinMode();
+  renderSkinMode();
 });
 let scopeOn = true; // scope switch on the top screen: whole-arena scope view in game; device-local, default ON (Akira's decision 2026-12-09); stored '0' turns it off
 try { scopeOn = localStorage.getItem('snakeScope') !== '0'; } catch (e) {}
