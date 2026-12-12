@@ -194,7 +194,7 @@
 "use strict";
 // ---------------- world constants ----------------
 const ARENA_R = 2200;            // arena radius (world units)
-const BUILD_V = 185;              // bump together with every publish; the update check below compares against the served page
+const BUILD_V = 186;              // bump together with every publish; the update check below compares against the served page
 const ORB_COUNT = 2600; // food doubled again (2026-11-10)
 const BOT_COUNT = 19; // 20 snakes in total, player included
 const BASE_SPEED = 2.35, BOOST_SPEED = 4.35;
@@ -1583,17 +1583,17 @@ function drawScopeMap(zoom) {
   const vw = (W / zoom) * k, vh = (H / zoom) * k;
   ctx.strokeStyle = 'rgba(255,255,255,0.35)'; ctx.lineWidth = 1;
   ctx.strokeRect(mx(player.x) - vw / 2, my(player.y) - vh / 2, vw, vh);
-  const trail = (s, col, w) => {
+  const trail = (s, col) => { const w = Math.max(1.2, Math.min(6, 1.2 + Math.sqrt(Math.max(0, s.score || 0)) / 18)); // line thickness shows body size: trail length is capped, so a bigger snake is drawn thicker
     if (!s.pts || s.pts.length < 2) {
-      ctx.beginPath(); ctx.arc(mx(s.x), my(s.y), 2.5, 0, 6.29); ctx.fillStyle = col; ctx.fill(); return;
+      ctx.beginPath(); ctx.arc(mx(s.x), my(s.y), Math.max(2, w), 0, 6.29); ctx.fillStyle = col; ctx.fill(); return;
     }
     ctx.beginPath();
     for (let i = 0; i < s.pts.length; i += 4) { const q = s.pts[i]; if (i === 0) ctx.moveTo(mx(q.x), my(q.y)); else ctx.lineTo(mx(q.x), my(q.y)); }
     ctx.strokeStyle = col; ctx.lineWidth = w; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.stroke();
   };
-  for (const s of snakes) { if (s === player || !s.alive) continue; trail(s, s.color || '#ccc', 2); }
-  for (const r of remoteRenderList()) { if (!r.alive) continue; trail(r, r.color || '#ccc', 2); }
-  trail(player, '#ffffff', 2.5);
+  for (const s of snakes) { if (s === player || !s.alive) continue; trail(s, s.color || '#ccc'); }
+  for (const r of remoteRenderList()) { if (!r.alive) continue; trail(r, r.color || '#ccc'); }
+  trail(player, '#ffffff');
   ctx.restore();
   const px = mx(player.x), py = my(player.y);
   ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(px + Math.cos(player.ang) * 11, py + Math.sin(player.ang) * 11);
