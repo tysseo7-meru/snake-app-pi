@@ -194,7 +194,7 @@
 "use strict";
 // ---------------- world constants ----------------
 const ARENA_R = 2200;            // arena radius (world units)
-const BUILD_V = 183;              // bump together with every publish; the update check below compares against the served page
+const BUILD_V = 184;              // bump together with every publish; the update check below compares against the served page
 const ORB_COUNT = 2600; // food doubled again (2026-11-10)
 const BOT_COUNT = 19; // 20 snakes in total, player included
 const BASE_SPEED = 2.35, BOOST_SPEED = 4.35;
@@ -1096,7 +1096,7 @@ function renderSkins() {
     const no = document.createElement('div'); no.className = 'no'; no.textContent = id < 0 ? T('skRandom') : skinName(id); cell.appendChild(no);
     if (skinTab === 'owned') {
       if (id === skinEquipped || (id < 0 && skinEquipped < 0)) { const d = document.createElement('div'); d.className = 'lock'; d.textContent = '● ' + T('skEquipped');  cell.appendChild(d); }
-      else { const b = document.createElement('button'); b.textContent = T('skEquip'); b.addEventListener('click', () => { skinEquipped = id; saveSkins(); updateSkinBtn(); skinScrollEq = true; renderSkins(); }); cell.appendChild(b); }
+      else { const b = document.createElement('button'); b.textContent = T('skEquip'); cell.appendChild(b); cell.style.cursor = 'pointer'; cell.addEventListener('click', () => { skinEquipped = id; saveSkins(); updateSkinBtn(); skinScrollEq = true; renderSkins(); }); }
     } else {
       if (ticketBal > 0) { const b = document.createElement('button'); b.className = 'buy'; b.textContent = skinArmId === id ? T('skGetConfirm') : T('skGet'); b.addEventListener('click', () => { if (skinArmId === id) buyWithTicket(id); else { skinArmId = id; renderSkins(); } }); cell.appendChild(b); }
       else { const d = document.createElement('div'); d.className = 'lock'; d.textContent = T('skNoTicket'); cell.appendChild(d); }
