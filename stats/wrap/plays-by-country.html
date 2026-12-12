@@ -23,7 +23,7 @@
 <body>
 <p style="text-align:center;margin:10px 0 14px"><a href="../plays-by-country.html" style="display:inline-block;padding:6px 16px;margin:0 4px;border-radius:999px;border:1px solid #3a4670;text-decoration:none;background:#121830;color:#cdd8f8">従来部屋</a><a href="plays-by-country.html" style="display:inline-block;padding:6px 16px;margin:0 4px;border-radius:999px;border:1px solid #3a4670;text-decoration:none;background:#2b6fe0;color:#fff">壁なし部屋</a><a href="../total/plays-by-country.html" style="display:inline-block;padding:6px 16px;margin:0 4px;border-radius:999px;border:1px solid #3a4670;text-decoration:none;background:#121830;color:#cdd8f8">トータル</a></p>
 <h1>Snake Park 国別のゲーム回数</h1>
-<p class="sub">集計時点：2026年12月13日 07:28 JST ／ 対象期間：<span id="range"></span> ／ 合計 <span id="total"></span>回<span id="hknote"></span></p>
+<p class="sub">集計時点：2026年12月13日 08:25 JST ／ 対象期間：<span id="range"></span> ／ 合計 <span id="total"></span>回<span id="hknote"></span></p>
 <div class="btns" id="btns"></div>
 <div class="btns"><button id="hkbtn">hksk7050を除く</button></div>
 <div class="wrap"><canvas id="chart"></canvas></div>
@@ -55,7 +55,7 @@
 //# sourceMappingURL=chart.umd.js.map
 </script>
 <script>
-const PERIODS = [{"name": "昨日", "range": "2026年12月12日", "total": 0, "labels": [], "values": [], "totalX": 0, "hk": 0, "labelsX": [], "valuesX": []}, {"name": "最近3日", "range": "2026年12月11日〜12月13日", "total": 3, "labels": ["🇯🇵 日本 (JP)"], "values": [3], "totalX": 3, "hk": 0, "labelsX": ["🇯🇵 日本 (JP)"], "valuesX": [3]}, {"name": "最近1週間", "range": "2026年12月7日〜12月13日", "total": 3, "labels": ["🇯🇵 日本 (JP)"], "values": [3], "totalX": 3, "hk": 0, "labelsX": ["🇯🇵 日本 (JP)"], "valuesX": [3]}, {"name": "最近1ヶ月", "range": "2026年11月14日〜12月13日", "total": 3, "labels": ["🇯🇵 日本 (JP)"], "values": [3], "totalX": 3, "hk": 0, "labelsX": ["🇯🇵 日本 (JP)"], "valuesX": [3]}];
+const PERIODS = [{"name": "昨日", "range": "2026年12月12日", "total": 0, "labels": [], "values": [], "totalX": 0, "hk": 0, "labelsX": [], "valuesX": []}, {"name": "最近3日", "range": "2026年12月11日〜12月13日", "total": 4, "labels": ["🇯🇵 日本 (JP)"], "values": [4], "totalX": 4, "hk": 0, "labelsX": ["🇯🇵 日本 (JP)"], "valuesX": [4]}, {"name": "最近1週間", "range": "2026年12月7日〜12月13日", "total": 4, "labels": ["🇯🇵 日本 (JP)"], "values": [4], "totalX": 4, "hk": 0, "labelsX": ["🇯🇵 日本 (JP)"], "valuesX": [4]}, {"name": "最近1ヶ月", "range": "2026年11月14日〜12月13日", "total": 4, "labels": ["🇯🇵 日本 (JP)"], "values": [4], "totalX": 4, "hk": 0, "labelsX": ["🇯🇵 日本 (JP)"], "valuesX": [4]}];
 const chart = new Chart(document.getElementById('chart'), {
   type: 'bar',
   data: { labels: [], datasets: [{ label: 'ゲーム回数', data: [], backgroundColor: '#3b82f6', borderColor: '#3b82f6' }] },
