@@ -17,7 +17,8 @@
 
 const PROJECT = 'moco-othello-6e5c4';
 const DOCS = 'https://firestore.googleapis.com/v1/projects/' + PROJECT + '/databases/(default)/documents';
-const BOARD_ID = '_board_top50';
+const boardIdFor = room => room === 'wrap' ? '_board_top50_wrap' : '_board_top50';
+const keyFor = (username, room) => (room === 'wrap' ? 'piw:' : 'pi:') + username;
 const BOARD_SIZE = 50;
 
 export async function onRequestOptions() {
@@ -32,10 +33,10 @@ export async function onRequestPost({ request, env }) {
     const me = await verifyPiToken(accessToken);
     if (!me) return json({ error: 'pi token rejected' }, 401);
     const username = String(me.username).slice(0, 24);
-    const playerKey = 'pi:' + username;
-    if (action === 'start') return await startGame(request, env, playerKey, username, body);
-    if (action === 'score') return await submitScore(env, playerKey, username, body);
-    if (action === 'retry') return await retryBest(env, playerKey, username, body);
+    const room = body.room === 'wrap' ? 'wrap' : 'classic';
+    if (action === 'start') return await startGame(request, env, keyFor(username, room), username, body, room);
+    if (action === 'score') return await submitScore(env, username, body);
+    if (action === 'retry') return await retryBest(env, keyFor(username, room), username, body, room);
     return json({ error: 'unknown action' }, 400);
   } catch (e) {
     return json({ error: String(e && e.message || e) }, 500);
@@ -56,13 +57,13 @@ async function verifyPiToken(token) {
   return null;
 }
 
-async function startGame(request, env, playerKey, username, body) {
+async function startGame(request, env, playerKey, username, body, room) {
   const tok = await googleToken(env);
   const now = Date.now();
   const d = new Date(now + 9 * 3600 * 1000).toISOString().slice(0, 10); // JST date
   const ip = request.headers.get('CF-Connecting-IP') || '';
   const fields = {
-    p: sv(playerKey), n: sv(username), d: sv(d), t: iv(now),
+    rm: sv(room), p: sv(playerKey), n: sv(username), d: sv(d), t: iv(now),
     c: sv(String(body.country || '').slice(0, 3)), ip: sv(ip), srv: iv(1)
   };
   if (body.x2 === true) fields.x2 = iv(1); // score-x2 game (paid 0.1 Pi or test): gains are doubled, so a fast pace is expected
@@ -71,13 +72,15 @@ async function startGame(request, env, playerKey, username, body) {
   return json({ playId });
 }
 
-async function submitScore(env, playerKey, username, body) {
+async function submitScore(env, username, body) {
   const score = Math.floor(Number(body.score));
   if (!body.playId || !(score >= 0)) return json({ error: 'playId and score required' }, 400);
   const tok = await googleToken(env);
   const play = await fsGet(tok, '/snakePlays/' + encodeURIComponent(body.playId));
   if (!play) return json({ error: 'play not found' }, 404);
   const pf = plainFields(play);
+  const room = pf.rm === 'wrap' ? 'wrap' : 'classic';
+  const playerKey = keyFor(username, room);
   if (pf.p !== playerKey) return json({ error: 'play belongs to another player' }, 403);
   if (typeof pf.s === 'number') return json({ error: 'play already finalized' }, 409);
   const elapsed = Date.now() - Number(pf.t || 0);
@@ -90,11 +93,11 @@ async function submitScore(env, playerKey, username, body) {
   // Store the elapsed seconds with the score, so a too-fast score stays
   // visible in the record itself for the daily pace check.
   await fsPatch(tok, '/snakePlays/' + encodeURIComponent(body.playId), { s: iv(score), e: iv(Math.floor(elapsed / 1000)) }, ['s', 'e']);
-  const held = await writeBest(tok, playerKey, username, score, pf.c || String(body.country || ''));
+  const held = await writeBest(tok, playerKey, username, score, pf.c || String(body.country || ''), room);
   return json({ ok: true, held, rows: held.rows || undefined, best: held.best });
 }
 
-async function retryBest(env, playerKey, username, body) {
+async function retryBest(env, playerKey, username, body, room) {
   const score = Math.floor(Number(body.score));
   if (!(score > 0)) return json({ error: 'score required' }, 400);
   const tok = await googleToken(env);
@@ -120,13 +123,13 @@ async function retryBest(env, playerKey, username, body) {
     return Number(f.t || 0) >= since && Number(f.s) === score;
   });
   if (!found) return json({ error: 'no matching finalized game' }, 422);
-  const held = await writeBest(tok, playerKey, username, score, String(body.country || ''));
+  const held = await writeBest(tok, playerKey, username, score, String(body.country || ''), room);
   return json({ ok: true, held: held.best, rows: held.rows || undefined, best: held.best });
 }
 
 // Writes the best score (never lowering it) and refreshes the shared board
 // summary when the player's row changes it. Returns {best, rows?}.
-async function writeBest(tok, playerKey, username, score, country) {
+async function writeBest(tok, playerKey, username, score, country, room) {
   const path = '/snakeScores/' + encodeURIComponent(playerKey);
   const cur = await fsGet(tok, path);
   const cf = cur ? plainFields(cur) : {};
@@ -141,15 +144,15 @@ async function writeBest(tok, playerKey, username, score, country) {
   }
   let rows;
   if (best > 0) {
-    const board = await fsGet(tok, '/snakeScores/' + BOARD_ID);
-    if (board) { // the summary is created by the rebuild job; never create a partial one here
-      const bf = plainFields(board);
-      const curRows = Array.isArray(bf.rows) ? bf.rows : [];
-      const next = boardUpsert(curRows, { id: playerKey, name: username, score: best, country: nextCountry });
-      if (JSON.stringify(next) !== JSON.stringify(curRows)) {
-        await fsPatch(tok, '/snakeScores/' + BOARD_ID, { rows: av(next.map(r => mv({ id: sv(r.id), name: sv(r.name), score: iv(r.score), country: sv(r.country) }))), updatedAt: iv(Date.now()) }, ['rows', 'updatedAt']);
-        rows = next;
-      }
+    const board = await fsGet(tok, '/snakeScores/' + boardIdFor(room));
+    const bf = board ? plainFields(board) : {};
+    const curRows = Array.isArray(bf.rows) ? bf.rows : [];
+    const next = boardUpsert(curRows, { id: playerKey, name: username, score: best, country: nextCountry });
+    if (!board || JSON.stringify(next) !== JSON.stringify(curRows)) {
+      // A missing summary (the wrap room at first) is created here; the
+      // rebuild job repairs any drift afterwards.
+      await fsPatch(tok, '/snakeScores/' + boardIdFor(room), { rows: av(next.map(r => mv({ id: sv(r.id), name: sv(r.name), score: iv(r.score), country: sv(r.country) }))), updatedAt: iv(Date.now()) }, ['rows', 'updatedAt']);
+      rows = next;
     }
   }
   return { best, rows };
