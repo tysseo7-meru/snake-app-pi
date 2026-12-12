@@ -146,6 +146,7 @@
   <h1 id="titleTxt">Snake Park</h1>
   <p id="descTxt">光る粒を食べて長くなろう。他の蛇の体に頭が当たると負け。逆に、自分の体に当てさせれば相手が粒になって食べられる。押している間はブースト（速くなる代わりに少しずつ短くなる）。</p>
   <div class="langrow"><button class="langbtn" data-lang="ja">日本語</button><button class="langbtn" data-lang="en">English</button></div>
+  <div class="langrow"><button class="langbtn" id="roomClassic">従来</button><button class="langbtn" id="roomWrap">壁なし（β）</button></div>
   <div class="langrow"><button class="langbtn bgmbtn">BGM：オン</button><button class="langbtn" id="scopeSwitch">スコープ：オフ</button></div>
   <input id="nameIn" maxlength="12" placeholder="名前（例：アキラ）">
   <button id="playBtn">あそぶ</button>
@@ -194,12 +195,22 @@
 "use strict";
 // ---------------- world constants ----------------
 const ARENA_R = 2200;            // arena radius (world units)
-const BUILD_V = 187;              // bump together with every publish; the update check below compares against the served page
+const BUILD_V = 188;              // bump together with every publish; the update check below compares against the served page
 const ORB_COUNT = 2600; // food doubled again (2026-11-10)
 const BOT_COUNT = 19; // 20 snakes in total, player included
 const BASE_SPEED = 2.35, BOOST_SPEED = 4.35;
 const TURN = 0.095;              // max turn per frame (rad)
 const SEG = 4.2;                 // trail point spacing
+// Rooms (Akira, 2026-12-13): 'classic' = round arena with a wall (default);
+// 'wrap' = square world whose edges connect (beta). One program, room switch
+// inside. Skins/tickets/payment shared; high-score board and play records
+// are kept per room.
+let room = 'classic';
+try { if (localStorage.getItem('snakeRoom') === 'wrap') room = 'wrap'; } catch (e) {}
+const isWrap = () => room === 'wrap';
+const WRAP_S = ARENA_R * 2; // square side; coordinates stay in [-2200, 2200)
+function wd(d) { return isWrap() ? (((d + ARENA_R) % WRAP_S) + WRAP_S) % WRAP_S - ARENA_R : d; } // shortest signed delta
+function wrapPos(v) { return isWrap() ? (((v + ARENA_R) % WRAP_S) + WRAP_S) % WRAP_S - ARENA_R : v; }
 
 const cv = document.getElementById('game'), ctx = cv.getContext('2d');
 let W = 0, H = 0, DPR = 1;
@@ -935,7 +946,7 @@ function awardTickets(score) {
 }
 function localBest() {
   let b = 0;
-  try { for (const e of JSON.parse(localStorage.getItem('snakeHighScores') || '[]')) if (e && e.score > b) b = e.score; } catch (e) {}
+  try { for (const e of JSON.parse(localStorage.getItem(hsKey()) || '[]')) if (e && e.score > b) b = e.score; } catch (e) {}
   const p = pendingBest(); if (p && p.score > b) b = p.score;
   return Math.floor(b);
 }
@@ -1198,6 +1209,25 @@ function toggleScope() {
   syncScopeUi();
 }
 document.getElementById('scopeSwitch').addEventListener('click', toggleScope);
+function syncRoomUi() {
+  const c = document.getElementById('roomClassic'), w = document.getElementById('roomWrap');
+  if (c) { c.textContent = T('roomClassic'); c.classList.toggle('sel', room === 'classic'); }
+  if (w) { w.textContent = T('roomWrap'); w.classList.toggle('sel', room === 'wrap'); }
+}
+function setRoom(r) {
+  if (room === r) return;
+  room = r;
+  try { localStorage.setItem('snakeRoom', room); } catch (e) {}
+  syncRoomUi();
+  boardRowsCache = null;
+  myBestEver = localBest();
+  if (fbDb) { try { fbDb.collection('snakeScores').doc(scoreDocId()).get().then(snap => { if (snap.exists && snap.data() && snap.data().score > myBestEver) myBestEver = Math.floor(snap.data().score); }).catch(() => {}); } catch (e) {} }
+  if (!running) { demoMode = true; spawnWorld(T('you')); }
+  try { renderGlobalScores(); } catch (e) {}
+  publishNow();
+}
+document.getElementById('roomClassic').addEventListener('click', () => setRoom('classic'));
+document.getElementById('roomWrap').addEventListener('click', () => setRoom('wrap'));
 document.getElementById('scopeBtnGame').addEventListener('click', toggleScope);
 loadSkinsLocal();
 // faint hexagon tile for the lake surface (seamless: 192x168 = 4x48 x 4x42 grid)
@@ -1220,7 +1250,7 @@ const STR = {
         ph: '名前（例：アキラ）', play: 'あそぶ', how: 'PC：マウスで向き、押している間ブースト／ スマホ：触れた所からドラッグで向き（スティック操作）、右下ボタン長押しでブースト。横画面でも遊べます',
         len: '長さ', rank: '順位', board: 'ランキング', boost: 'ブースト', over: 'ゲームオーバー', again: 'トップ画面へ', priv: 'プライバシーポリシー', tos: '利用規約', skBtn: '模様をえらぶ', skTitle: 'ヘビの模様', skTabOwned: '着せ替え', skTabAll: '手に入れる', skOrderOld: '古い順', skOrderNew: '新しい順', skEyeOn: '目玉：オン', skEyeOff: '目玉：オフ', skClose: '閉じる', skMore: 'もっと見る', skEquip: 'つける', skEquipped: '使用中', skModeTitle: '表示', skBack: 'もどる', skRandom: 'ランダム', skInfo: 'ベスト {best}点／チケット {bal}枚', skShopInfo: 'チケット {bal}枚', skTicketHint: 'ゲームで{step}点ごとにチケット1枚もらえます', skGot: 'チケット{n}枚ゲット！', skGet: 'チケット1枚で手に入れる', skGetConfirm: 'チケット1枚を使う', skNoTicket: 'チケットがありません',
         finalLen: '最終の長さ： ', deathBy: '死因：{name} の体に当たった', deathWall: '死因：壁に当たった', deathBreak: '死因：休憩が2分を超えた', boostBonus: '常時ブーストモードボーナス：{a}点が2倍で{b}点になりました！', you: 'あなた', youDown: 'あなたは倒れた…', down: ' が倒れた', by: '（', byEnd: '）',
-        bgmOn: 'BGM：オン', bgmOff: 'BGM：オフ', scopeOn: 'スコープ：オン', scopeOff: 'スコープ：オフ', online: 'オンライン', hs: 'ハイスコア', hsAll: 'みんなのハイスコア',
+        bgmOn: 'BGM：オン', bgmOff: 'BGM：オフ', scopeOn: 'スコープ：オン', scopeOff: 'スコープ：オフ', roomClassic: '従来', roomWrap: '壁なし（β）', online: 'オンライン', hs: 'ハイスコア', hsAll: 'みんなのハイスコア',
         piStep1: 'Piに接続しています…', piStep2: 'Piでサインインしています…', piStep3: '確認しています…',
         piNg: 'サインインできませんでした。Piブラウザで、アプリのリンクから開いてください。',
         piHint: 'このブラウザではサインインできません。Piブラウザで開いてください。',
@@ -1230,7 +1260,7 @@ const STR = {
         ph: 'Name (e.g. Alex)', play: 'Play', how: 'PC: steer with the mouse, hold to boost / Phone: drag anywhere to steer (joystick), hold the button to boost. Landscape works too',
         len: 'Length', rank: 'Rank', board: 'Ranking', boost: 'BOOST', over: 'Game Over', again: 'Back to top', priv: 'Privacy Policy', tos: 'Terms of Service', skBtn: 'Choose pattern', skTitle: 'Snake patterns', skTabOwned: 'Dress up', skTabAll: 'Get patterns', skOrderOld: 'Oldest first', skOrderNew: 'Newest first', skEyeOn: 'Eye mark: On', skEyeOff: 'Eye mark: Off', skClose: 'Close', skMore: 'Show more', skEquip: 'Use', skEquipped: 'In use', skModeTitle: 'Display', skBack: 'Back', skRandom: 'Random', skInfo: 'Best {best} / tickets: {bal}', skShopInfo: 'Tickets: {bal}', skTicketHint: 'Earn 1 ticket per {step} points in a game', skGot: 'You got {n} ticket(s)!', skGet: 'Get for 1 ticket', skGetConfirm: 'Use 1 ticket', skNoTicket: 'No tickets',
         finalLen: 'Final length: ', deathBy: 'Cause: hit {name}', deathWall: 'Cause: hit the wall', deathBreak: 'Cause: break over 2 minutes', boostBonus: 'Always Boost bonus: {a} points doubled to {b} points!', you: 'You', youDown: 'You went down…', down: ' went down', by: ' (by ', byEnd: ')',
-        bgmOn: 'BGM: On', bgmOff: 'BGM: Off', scopeOn: 'Scope: On', scopeOff: 'Scope: Off', online: 'Online', hs: 'High Scores', hsAll: "Everyone's High Scores",
+        bgmOn: 'BGM: On', bgmOff: 'BGM: Off', scopeOn: 'Scope: On', scopeOff: 'Scope: Off', roomClassic: 'Classic', roomWrap: 'No walls (β)', online: 'Online', hs: 'High Scores', hsAll: "Everyone's High Scores",
         piStep1: 'Connecting to Pi…', piStep2: 'Signing in with Pi…', piStep3: 'Verifying…',
         piNg: 'Could not sign in. Open this app from its link in the Pi Browser.',
         piHint: 'Sign-in is not available in this browser. Please open this app in the Pi Browser.',
@@ -1255,9 +1285,11 @@ function applyLang() {
   document.querySelectorAll('.langbtn').forEach(b => b.classList.toggle('sel', b.dataset.lang === LANG));
   refreshBgmBtns();
   syncScopeUi();
+  syncRoomUi();
 }
 const rand = (a, b) => a + Math.random() * (b - a);
 function randInArena(margin) {
+  if (isWrap()) return { x: rand(-ARENA_R, ARENA_R), y: rand(-ARENA_R, ARENA_R) };
   const r = Math.sqrt(Math.random()) * (ARENA_R - (margin || 60)), a = rand(0, Math.PI * 2);
   return { x: Math.cos(a) * r, y: Math.sin(a) * r };
 }
@@ -1279,7 +1311,7 @@ function makeSnake(name, color, isPlayer, sx, sy) {
   const s = { name, color, sk: null, sm: 0, isPlayer: !!isPlayer, alive: true, graceUntil: 0,
               x: sx, y: sy, ang: a, targetAng: a,
               score: isPlayer ? 12 : 14 + Math.random() * 50, pts: [], boost: false, alwaysBoost: false, aiT: 0, aiMode: 'eat', aiTx: 0, aiTy: 0 };
-  for (let i = 0; i < 12; i++) s.pts.push({ x: sx - Math.cos(a) * i * SEG, y: sy - Math.sin(a) * i * SEG });
+  for (let i = 0; i < 12; i++) s.pts.push({ x: wrapPos(sx - Math.cos(a) * i * SEG), y: wrapPos(sy - Math.sin(a) * i * SEG) });
   return s;
 }
 function radiusOf(s) { return 5.5 + Math.sqrt(Math.max(0, s.score)) * 0.75; }
@@ -1290,9 +1322,9 @@ function spawnWorld(playerName) {
   const pp = randInArena(500);
   if (skinEquipped >= 0 && skinIsOwned(skinEquipped)) { const spec = skinSpec(skinEquipped); player = makeSnake(playerName || 'あなた', spec.color, true, pp.x, pp.y); player.sk = skinEquipped; player.sm = skinModeOf(skinEquipped); }
   else player = makeSnake(playerName || 'あなた', COLORS[(Math.random() * COLORS.length) | 0], true, pp.x, pp.y);
-  const ca = Math.atan2(-pp.y, -pp.x); // start out heading for the arena centre, never straight at a wall
+  const ca = isWrap() ? rand(0, Math.PI * 2) : Math.atan2(-pp.y, -pp.x); // classic: head for the centre, never straight at a wall
   player.ang = player.targetAng = ca;
-  player.pts = player.pts.map((_, i) => ({ x: pp.x - Math.cos(ca) * i * SEG, y: pp.y - Math.sin(ca) * i * SEG }));
+  player.pts = player.pts.map((_, i) => ({ x: wrapPos(pp.x - Math.cos(ca) * i * SEG), y: wrapPos(pp.y - Math.sin(ca) * i * SEG) }));
   snakes.push(player);
   for (let i = 0; i < BOT_COUNT; i++) {
     const p = randInArena(300);
@@ -1338,14 +1370,14 @@ function aiThink(s) {
   s.aiT--;
   const toC = Math.atan2(-s.y, -s.x), dC = Math.hypot(s.x, s.y);
   // danger: border
-  if (dC > ARENA_R - 190) { s.targetAng = toC + rand(-0.4, 0.4); s.boost = dC > ARENA_R - 110; return; }
+  if (!isWrap() && dC > ARENA_R - 190) { s.targetAng = toC + rand(-0.4, 0.4); s.boost = dC > ARENA_R - 110; return; }
   // danger: other bodies near head
-  const hx = s.x + Math.cos(s.ang) * 34, hy = s.y + Math.sin(s.ang) * 34;
+  const hx = wrapPos(s.x + Math.cos(s.ang) * 34), hy = wrapPos(s.y + Math.sin(s.ang) * 34);
   for (const o of snakes) {
     if (o === s || !o.alive) continue;
     for (let i = 6; i < o.pts.length; i += 5) {
-      const p = o.pts[i], dx = hx - p.x, dy = hy - p.y;
-      if (dx * dx + dy * dy < 34 * 34) { s.targetAng = Math.atan2(hy - p.y + dy, hx - p.x + dx) + rand(-0.5, 0.5); s.boost = Math.random() < 0.35; return; }
+      const p = o.pts[i], dx = wd(hx - p.x), dy = wd(hy - p.y);
+      if (dx * dx + dy * dy < 34 * 34) { s.targetAng = Math.atan2(dy + dy, dx + dx) + rand(-0.5, 0.5); s.boost = Math.random() < 0.35; return; }
     }
   }
   if (s.aiT <= 0) {
@@ -1353,12 +1385,12 @@ function aiThink(s) {
     s.aiMode = Math.random() < 0.82 ? 'eat' : 'roam';
     if (s.aiMode === 'eat') { // nearest orb cluster
       let best = null, bd = 1e12;
-      for (let i = 0; i < orbs.length; i += 3) { const o = orbs[i], dx = o.x - s.x, dy = o.y - s.y, d = dx * dx + dy * dy; if (d < bd) { bd = d; best = o; } }
+      for (let i = 0; i < orbs.length; i += 3) { const o = orbs[i], dx = wd(o.x - s.x), dy = wd(o.y - s.y), d = dx * dx + dy * dy; if (d < bd) { bd = d; best = o; } }
       if (best) { s.aiTx = best.x; s.aiTy = best.y; }
     } else { const p = randInArena(500); s.aiTx = p.x; s.aiTy = p.y; }
     s.boost = Math.random() < 0.10 && s.score > 40;
   }
-  s.targetAng = Math.atan2(s.aiTy - s.y, s.aiTx - s.x);
+  s.targetAng = Math.atan2(wd(s.aiTy - s.y), wd(s.aiTx - s.x));
 }
 
 // ---------------- simulation ----------------
@@ -1373,12 +1405,12 @@ function stepSnake(s, dt) {
   const freeBoost = s.isPlayer && s.alwaysBoost; // paid/test mode: always fast, never drains; gains are normal during play and the score doubles at game over (Akira's design, settled 2026-12-09)
   const wantBoost = freeBoost || (s.boost && s.score > 16);
   const sp = (wantBoost ? BOOST_SPEED : BASE_SPEED) * dt;
-  s.x += Math.cos(s.ang) * sp; s.y += Math.sin(s.ang) * sp;
+  s.x = wrapPos(s.x + Math.cos(s.ang) * sp); s.y = wrapPos(s.y + Math.sin(s.ang) * sp);
   if (wantBoost && !freeBoost) { // drain + drop crumbs
     s.score -= 0.055 * dt;
     if (Math.random() < 0.08 * dt && orbs.length < ORB_COUNT + 500) {
       const tail = s.pts[s.pts.length - 1];
-      orbs.push(makeOrb(tail.x + rand(-4, 4), tail.y + rand(-4, 4), 1));
+      orbs.push(makeOrb(wrapPos(tail.x + rand(-4, 4)), wrapPos(tail.y + rand(-4, 4)), 1));
     }
   }
   const pts = s.pts;
@@ -1386,10 +1418,10 @@ function stepSnake(s, dt) {
   // recorded (never dragged along with the head), or the gap never accumulates
   // on high-refresh / irregular frame timing and the trail silently freezes.
   if (!pts.length) pts.push({ x: s.x, y: s.y });
-  else if (Math.hypot(s.x - pts[0].x, s.y - pts[0].y) >= 2) pts.unshift({ x: s.x, y: s.y });
+  else if (Math.hypot(wd(s.x - pts[0].x), wd(s.y - pts[0].y)) >= 2) pts.unshift({ x: s.x, y: s.y });
   let acc = 0;
   for (let i = 1; i < pts.length; i++) {
-    const seg = Math.hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y);
+    const seg = Math.hypot(wd(pts[i].x - pts[i - 1].x), wd(pts[i].y - pts[i - 1].y));
     if (seg > 60) { pts.length = i; break; } // a jump that long is never a real trail segment: cut it
     acc += seg;
     if (acc >= trailLen(s)) { pts.length = i + 1; break; }
@@ -1399,7 +1431,7 @@ function stepSnake(s, dt) {
 function eatOrbs(s) {
   const r = radiusOf(s) + 5;
   for (let i = orbs.length - 1; i >= 0; i--) {
-    const o = orbs[i], dx = o.x - s.x, dy = o.y - s.y;
+    const o = orbs[i], dx = wd(o.x - s.x), dy = wd(o.y - s.y);
     if (dx * dx + dy * dy < (r + o.r) * (r + o.r)) { s.score += o.val; orbs.splice(i, 1); if (orbs.length < ORB_COUNT) { const p = randInArena(); orbs.push(makeOrb(p.x, p.y)); } }
   }
 }
@@ -1424,7 +1456,7 @@ function killSnake(s, byName) {
   const n = Math.min(s.pts.length, 26 + (s.score | 0));
   const dd = deathDrop(s.score, Math.ceil(n / 2));
   let j = 0;
-  for (let i = 0; i < n; i += 2) { const p = s.pts[i]; if (p) { orbs.push(makeOrb(p.x + rand(-6, 6), p.y + rand(-6, 6), dd.v + (j < dd.extra ? 1 : 0), true)); j++; } }
+  for (let i = 0; i < n; i += 2) { const p = s.pts[i]; if (p) { orbs.push(makeOrb(wrapPos(p.x + rand(-6, 6)), wrapPos(p.y + rand(-6, 6)), dd.v + (j < dd.extra ? 1 : 0), true)); j++; } }
   try { feed(s.isPlayer ? T('youDown') : s.name + T('down') + (byName ? T('by') + byName + T('byEnd') : '')); } catch (e) { showErr('feed: ' + (e && e.message)); }
   if (s.isPlayer) {
     try { publishNow(); } catch (e) { showErr('pub: ' + (e && e.message)); }
@@ -1444,13 +1476,13 @@ function checkDeaths() {
     // The wall kills even during spawn/resume protection: grace used to skip
     // this check too, so resuming from a break near the wall let the snake
     // pass straight through it (hksk7050 screenshot 2026-12-11).
-    if (Math.hypot(s.x, s.y) > ARENA_R - radiusOf(s) * 0.4) { killSnake(s, '__wall__'); continue; }
+    if (!isWrap() && Math.hypot(s.x, s.y) > ARENA_R - radiusOf(s) * 0.4) { killSnake(s, '__wall__'); continue; }
     if (s.isPlayer && s.graceUntil && performance.now() < s.graceUntil) continue; // spawn protection (bodies only)
     for (const o of snakes) {
       if (!o.alive || o === s) continue; // your own body never kills you (pass-through)
       const skip = 4, on = o.pts.length;
       for (let i = skip; i < on; i += 3) {
-        const p = o.pts[i], dx = s.x - p.x, dy = s.y - p.y;
+        const p = o.pts[i], dx = wd(s.x - p.x), dy = wd(s.y - p.y);
         // Collision radius follows the drawn taper (tail beads are drawn at
         // 0.35r): a full-radius kill zone around a thin-looking tail killed
         // players in empty-looking space near giant snakes (hksk7050 report
@@ -1484,7 +1516,7 @@ function drawSnake(s, camX, camY, zoom) {
   const stamps = []; // collected tail-first, drawn in the same order below
   for (let i = n - 1; i >= 0; i -= 2) {
     const p = s.pts[i];
-    const x = (p.x - camX) * zoom + W / 2, y = (p.y - camY) * zoom + H / 2;
+    const x = wd(p.x - camX) * zoom + W / 2, y = wd(p.y - camY) * zoom + H / 2;
     if (x < -40 || x > W + 40 || y < -40 || y > H + 40) continue;
     const tailT = Math.min(1, (n - i) / (n * 0.25 + 1));
     const rr = Math.max(1.2, r * zoom * (0.35 + 0.65 * tailT)) * 1.14;
@@ -1495,7 +1527,7 @@ function drawSnake(s, camX, camY, zoom) {
     lx = x; ly = y;
     if (skin.dir || skin.mark) {
       const q = s.pts[Math.max(0, i - 2)];
-      const dx = q.x - p.x, dy = q.y - p.y;
+      const dx = wd(q.x - p.x), dy = wd(q.y - p.y);
       if (dx * dx + dy * dy > 0.01) lastAng = Math.atan2(dy, dx);
     }
     stamps.push({ x, y, rr, ang: lastAng });
@@ -1519,7 +1551,7 @@ function drawSnake(s, camX, camY, zoom) {
   }
   ctx.globalAlpha = 1;
   // head (same skin, full size — guarantees the face sits on the body)
-  const hx = (s.x - camX) * zoom + W / 2, hy = (s.y - camY) * zoom + H / 2;
+  const hx = wd(s.x - camX) * zoom + W / 2, hy = wd(s.y - camY) * zoom + H / 2;
   const hr = r * zoom * 1.14;
   ctx.globalAlpha = alpha;
   if (skin.dir) {
@@ -1576,7 +1608,8 @@ function drawScopeMap(zoom) {
   const k = R / ARENA_R;
   const mx = wx => cx + (wx - ccx) * k, my = wy => cy + (wy - ccy) * k;
   ctx.save();
-  ctx.beginPath(); ctx.arc(cx, cy, R, 0, 6.29);
+  ctx.beginPath();
+  if (isWrap()) ctx.rect(cx - R, cy - R, R * 2, R * 2); else ctx.arc(cx, cy, R, 0, 6.29);
   ctx.fillStyle = 'rgba(10,40,36,0.55)'; ctx.fill();
   ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(240,255,250,0.75)'; ctx.stroke();
   ctx.clip();
@@ -1589,7 +1622,11 @@ function drawScopeMap(zoom) {
       ctx.beginPath(); ctx.arc(mx(s.x), my(s.y), hr, 0, 6.29); ctx.fillStyle = col; ctx.fill(); return;
     }
     ctx.beginPath();
-    for (let i = 0; i < s.pts.length; i += 4) { const q = s.pts[i]; if (i === 0) ctx.moveTo(mx(q.x), my(q.y)); else ctx.lineTo(mx(q.x), my(q.y)); }
+    for (let i = 0; i < s.pts.length; i += 4) { const q = s.pts[i];
+      if (i === 0) ctx.moveTo(mx(q.x), my(q.y));
+      else { const p = s.pts[i - 4];
+        if (isWrap() && (Math.abs(q.x - p.x) > ARENA_R || Math.abs(q.y - p.y) > ARENA_R)) ctx.moveTo(mx(q.x), my(q.y)); // seam: lift the pen
+        else ctx.lineTo(mx(q.x), my(q.y)); } }
     ctx.strokeStyle = col; ctx.lineWidth = w; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.stroke();
     ctx.beginPath(); ctx.arc(mx(s.pts[0].x), my(s.pts[0].y), hr, 0, 6.29); ctx.fillStyle = col; ctx.fill();
   };
@@ -1610,26 +1647,34 @@ function draw() {
   const zoom = Math.max(0.72, Math.min(1.05, 76 / (radiusOf(player) * 2 + 40))); // gentler pull-back, one notch stronger (v28): big snakes keep more on-screen speed
   const camX = player.x, camY = player.y;
   const acx = (0 - camX) * zoom + W / 2, acy = (0 - camY) * zoom + H / 2, ar = ARENA_R * zoom;
-  // lake surface
-  const lg = ctx.createRadialGradient(acx, acy, ar * 0.08, acx, acy, ar);
-  lg.addColorStop(0, '#abdfd3'); lg.addColorStop(0.55, '#8cd0c0'); lg.addColorStop(1, '#6db7a7');
-  ctx.beginPath(); ctx.arc(acx, acy, ar, 0, 6.29); ctx.fillStyle = lg; ctx.fill();
-  // faint hexagon pattern fixed to the world, clipped to the arena
-  ctx.save();
-  ctx.beginPath(); ctx.arc(acx, acy, ar, 0, 6.29); ctx.clip();
-  const tile = hexTile(), tw = tile.width, th = tile.height;
-  const offx = ((acx % tw) + tw) % tw, offy = ((acy % th) + th) % th;
-  for (let x = offx - tw; x < W; x += tw) for (let y = offy - th; y < H; y += th) ctx.drawImage(tile, x, y);
-  ctx.restore();
-  // arena border (soft shoreline)
-  ctx.beginPath(); ctx.arc(acx, acy, ar, 0, 6.29);
-  ctx.strokeStyle = 'rgba(240,255,250,0.85)'; ctx.lineWidth = 4; ctx.stroke();
-  ctx.beginPath(); ctx.arc(acx, acy, ar, 0, 6.29);
-  ctx.strokeStyle = 'rgba(190,240,225,0.16)'; ctx.lineWidth = 24; ctx.stroke();
+  if (isWrap()) {
+    // endless lake: same surface everywhere, hex pattern scrolling with the world
+    ctx.fillStyle = '#8cd0c0'; ctx.fillRect(0, 0, W, H);
+    const tile = hexTile(), tw = tile.width, th = tile.height;
+    const offx = ((acx % tw) + tw) % tw, offy = ((acy % th) + th) % th;
+    for (let x = offx - tw; x < W; x += tw) for (let y = offy - th; y < H; y += th) ctx.drawImage(tile, x, y);
+  } else {
+    // lake surface
+    const lg = ctx.createRadialGradient(acx, acy, ar * 0.08, acx, acy, ar);
+    lg.addColorStop(0, '#abdfd3'); lg.addColorStop(0.55, '#8cd0c0'); lg.addColorStop(1, '#6db7a7');
+    ctx.beginPath(); ctx.arc(acx, acy, ar, 0, 6.29); ctx.fillStyle = lg; ctx.fill();
+    // faint hexagon pattern fixed to the world, clipped to the arena
+    ctx.save();
+    ctx.beginPath(); ctx.arc(acx, acy, ar, 0, 6.29); ctx.clip();
+    const tile = hexTile(), tw = tile.width, th = tile.height;
+    const offx = ((acx % tw) + tw) % tw, offy = ((acy % th) + th) % th;
+    for (let x = offx - tw; x < W; x += tw) for (let y = offy - th; y < H; y += th) ctx.drawImage(tile, x, y);
+    ctx.restore();
+    // arena border (soft shoreline)
+    ctx.beginPath(); ctx.arc(acx, acy, ar, 0, 6.29);
+    ctx.strokeStyle = 'rgba(240,255,250,0.85)'; ctx.lineWidth = 4; ctx.stroke();
+    ctx.beginPath(); ctx.arc(acx, acy, ar, 0, 6.29);
+    ctx.strokeStyle = 'rgba(190,240,225,0.16)'; ctx.lineWidth = 24; ctx.stroke();
+  }
   // orbs
   const t = performance.now() / 380;
   for (const o of orbs) {
-    const x = (o.x - camX) * zoom + W / 2, y = (o.y - camY) * zoom + H / 2;
+    const x = wd(o.x - camX) * zoom + W / 2, y = wd(o.y - camY) * zoom + H / 2;
     if (x < -20 || x > W + 20 || y < -20 || y > H + 20) continue;
     const rr = o.r * zoom * (1 + 0.16 * Math.sin(t + o.pulse));
     ctx.beginPath(); ctx.arc(x, y, rr * 1.9, 0, 6.29); ctx.fillStyle = o.color; ctx.globalAlpha = 0.16; ctx.fill();
@@ -1662,7 +1707,7 @@ function hud(now) {
   boardEl.innerHTML = entries.slice(0, 5).map((s, i) =>
     `<div class="${s.me ? 'me' : ''}">${i + 1}. ${esc(s.name)}　${Math.floor(s.score)}</div>`).join('');
   const onEl = document.getElementById('onNow');
-  if (onEl) onEl.textContent = onlineReady ? '　' + T('online') + ' ' + (1 + remotes.size) : '';
+  if (onEl) onEl.textContent = onlineReady ? '　' + T('online') + ' ' + (1 + [...remotes.values()].filter(r => (r.rm || 'classic') === room).length) : '';
 }
 
 // ---------------- main loop ----------------
@@ -1844,15 +1889,15 @@ function startSync() {
         // reconnect after a drop) must not kill for a moment: it can land
         // on top of a player who had no chance to see it coming
         // (hksk7050 report 2026-12-11: hydellmills vanishing and returning).
-        if (d.alive && (r.x == null || Math.hypot(d.x - r.x, d.y - r.y) > 300 || now - (r.seenAt || 0) > 3000)) r.noKillUntil = now + 2000;
-        Object.assign(r, { name: d.name, color: d.color, sk: (typeof d.sk === 'number' && d.sk >= 0) ? d.sk : null, sm: (d.sm === 1 || d.sm === 2 || d.sm === 3) ? d.sm : 0, score: d.score || 0, alive: !!d.alive,
+        if (d.alive && (r.x == null || Math.hypot(wd(d.x - r.x), wd(d.y - r.y)) > 300 || now - (r.seenAt || 0) > 3000)) r.noKillUntil = now + 2000;
+        Object.assign(r, { rm: d.rm === 'wrap' ? 'wrap' : 'classic', name: d.name, color: d.color, sk: (typeof d.sk === 'number' && d.sk >= 0) ? d.sk : null, sm: (d.sm === 1 || d.sm === 2 || d.sm === 3) ? d.sm : 0, score: d.score || 0, alive: !!d.alive,
                            x: d.x, y: d.y, ang: d.ang || 0, seenAt: (d.t && d.t < now) ? d.t : now,
                            pts: decodePts(d.pts) });
         if (wasAlive && !r.alive && !r.droppedOrbs) { // they died on their screen: drop their orbs here too
           r.droppedOrbs = true;
           const dd = deathDrop(r.score, Math.ceil(r.pts.length / 2));
           let j = 0;
-          for (let i = 0; i < r.pts.length; i += 2) { orbs.push(makeOrb(r.pts[i].x + rand(-6, 6), r.pts[i].y + rand(-6, 6), dd.v + (j < dd.extra ? 1 : 0), true)); j++; }
+          for (let i = 0; i < r.pts.length; i += 2) { orbs.push(makeOrb(wrapPos(r.pts[i].x + rand(-6, 6)), wrapPos(r.pts[i].y + rand(-6, 6)), dd.v + (j < dd.extra ? 1 : 0), true)); j++; }
           feed(r.name + T('down'));
         }
         if (r.alive) r.droppedOrbs = false;
@@ -1894,6 +1939,7 @@ function publishNow() {
   if (!onlineReady || !myRef || !player || !running) return;
   try {
     myRef.set({
+      rm: room,
       name: player.name, color: player.color, sk: (player.sk == null ? -1 : player.sk), sm: player.sm || 0,
       x: Math.round(player.x), y: Math.round(player.y), ang: Math.round(player.ang * 100) / 100,
       score: Math.floor(player.score), alive: player.alive,
@@ -1905,7 +1951,7 @@ function leaveOnline() {
   if (myRef) { try { myRef.remove().catch(() => {}); } catch (e) {} }
 }
 window.addEventListener('pagehide', leaveOnline);
-function activeRemotes() { return [...remotes.values()].filter(r => r.alive); }
+function activeRemotes() { return [...remotes.values()].filter(r => r.alive && (r.rm || 'classic') === room); }
 function targetBots() { return Math.max(3, BOT_COUNT - activeRemotes().length); }
 function botCount() { return snakes.filter(s => !s.isPlayer).length; }
 function topUpBots() {
@@ -1918,32 +1964,33 @@ function topUpBots() {
 function remoteRenderList() {
   const out = [];
   for (const r of remotes.values()) {
-    const dx = r.dispX - r.x, dy = r.dispY - r.y;
+    if ((r.rm || 'classic') !== room) continue;
+    const dx = wd(r.dispX - r.x), dy = wd(r.dispY - r.y);
     out.push({ name: r.name, color: r.color, sk: r.sk, sm: r.sm || 0, remote: true, isPlayer: false, alive: r.alive,
                x: r.dispX, y: r.dispY, ang: r.ang, score: r.score,
-               pts: r.pts.map(p => ({ x: p.x + dx, y: p.y + dy })) });
+               pts: r.pts.map(p => ({ x: wrapPos(p.x + dx), y: wrapPos(p.y + dy) })) });
   }
   return out;
 }
 function stepRemotes(dt) {
   const k = Math.min(1, dt * 7);
-  for (const r of remotes.values()) { r.dispX += (r.x - r.dispX) * k; r.dispY += (r.y - r.dispY) * k; }
+  for (const r of remotes.values()) { r.dispX = wrapPos(r.dispX + wd(r.x - r.dispX) * k); r.dispY = wrapPos(r.dispY + wd(r.y - r.dispY) * k); }
 }
 function checkRemoteDeaths() {
   if (!player || !player.alive) return;
   if (player.graceUntil && performance.now() < player.graceUntil) return; // spawn protection
   for (const r of remotes.values()) {
-    if (!r.alive) continue;
+    if (!r.alive || (r.rm || 'classic') !== room) continue;
     if (r.noKillUntil && Date.now() < r.noKillUntil) continue; // just (re)appeared or jumped: no kill yet
     const n = r.pts.length;
     // Judge collision against the body as DRAWN: rendering shifts the trail
     // by the interpolation offset (dispX/dispY lag), so raw pts could kill
     // where nothing was visible yet. Radius follows the drawn tail taper.
-    const ox = r.dispX - r.x, oy = r.dispY - r.y;
+    const ox = wd(r.dispX - r.x), oy = wd(r.dispY - r.y);
     for (let i = 4; i < n; i += 3) {
       const tailT = Math.min(1, (n - i) / (n * 0.25 + 1));
       const rr = radiusOf(r) * (0.35 + 0.65 * tailT) * 0.92;
-      const dx = player.x - (r.pts[i].x + ox), dy = player.y - (r.pts[i].y + oy);
+      const dx = wd(player.x - wrapPos(r.pts[i].x + ox)), dy = wd(player.y - wrapPos(r.pts[i].y + oy));
       if (dx * dx + dy * dy < rr * rr) { killSnake(player, r.name); publishNow(); return; }
     }
   }
@@ -1960,9 +2007,11 @@ function collapseScores(list) {
   }
   return [...best.values()].sort((a, b) => b.score - a.score || a.date - b.date);
 }
+function hsKey() { return isWrap() ? 'snakeHighScoresWrap' : 'snakeHighScores'; }
+function pendKey() { return isWrap() ? 'snakePendingBestWrap' : 'snakePendingBest'; }
 function loadHighScores() {
   try {
-    const list = JSON.parse(localStorage.getItem('snakeHighScores') || '[]');
+    const list = JSON.parse(localStorage.getItem(hsKey()) || '[]');
     if (!Array.isArray(list)) return [];
     const clean = list.filter(e => e && typeof e.name === 'string' && typeof e.score === 'number')
                .map(e => ({ name: e.name, score: e.score, date: typeof e.date === 'number' ? e.date : 0 }));
@@ -1974,7 +2023,7 @@ function recordHighScore() {
   if (sc > 0) {
     lastEntry = { name: player.name, score: sc, date: Date.now() };
     const list = collapseScores(loadHighScores().concat([lastEntry])); // one row per person: best only
-    try { localStorage.setItem('snakeHighScores', JSON.stringify(list.slice(0, 30))); } catch (e) {}
+    try { localStorage.setItem(hsKey(), JSON.stringify(list.slice(0, 30))); } catch (e) {}
   }
   renderHighScores();
 }
@@ -2006,7 +2055,7 @@ function scoresCol() {
 // the server, so a fresh or cleared device can no longer erase a higher
 // score by overwriting it with a lower local best.
 function pendingBest() {
-  try { const p = JSON.parse(localStorage.getItem('snakePendingBest') || 'null'); return (p && typeof p.score === 'number' && p.score > 0) ? p : null; } catch (e) { return null; }
+  try { const p = JSON.parse(localStorage.getItem(pendKey()) || 'null'); return (p && typeof p.score === 'number' && p.score > 0) ? p : null; } catch (e) { return null; }
 }
 function healLocalFromServer(name, score) {
   if (!name || !(score > 0)) return;
@@ -2014,7 +2063,7 @@ function healLocalFromServer(name, score) {
   const row = list.find(e => e.name === name);
   if (row && row.score >= score) return;
   const merged = collapseScores(list.concat([{ name, score, date: row ? row.date : Date.now() }]));
-  try { localStorage.setItem('snakeHighScores', JSON.stringify(merged.slice(0, 30))); } catch (e) {}
+  try { localStorage.setItem(hsKey(), JSON.stringify(merged.slice(0, 30))); } catch (e) {}
 }
 // Score docs are keyed by the Pi username when signed in with Pi: the Pi
 // uid differs between app registrations (testnet app vs mainnet app), so
@@ -2034,7 +2083,7 @@ const CC3 = { JP: 'JPN', US: 'USA', KR: 'KOR', CN: 'CHN', TW: 'TWN', HK: 'HKG', 
 function flagEmoji(c) { return /^[A-Z]{2}$/.test(c) ? String.fromCodePoint(0x1F1E6 + c.charCodeAt(0) - 65, 0x1F1E6 + c.charCodeAt(1) - 65) : ''; }
 function flagTag(c) { return c ? flagEmoji(c) + ' ' : ''; } // the flag goes on the left of the name
 function codeTag(c) { return c ? ' (' + (CC3[c] || c) + ')' : ''; }
-function scoreDocId() { return (typeof piUser !== 'undefined' && piUser && piUser.username) ? 'pi:' + piUser.username : myId; }
+function scoreDocId() { const base = (typeof piUser !== 'undefined' && piUser && piUser.username) ? 'pi:' + piUser.username : myId; return isWrap() ? (base.startsWith('pi:') ? 'piw:' + base.slice(3) : base + ':wrap') : base; }
 function tryServerRetryBest() {
   // Boot-time retry of a best that could not be sent last time, via the
   // server path: the server accepts it only if a server-finalized game with
@@ -2045,8 +2094,8 @@ function tryServerRetryBest() {
     const mine = loadHighScores().find(e => e.name === piUser.username);
     const best = Math.max(pend && pend.name === piUser.username ? Math.floor(pend.score) : 0, mine ? Math.floor(mine.score) : 0);
     if (!(best > 0)) return;
-    gameApi({ action: 'retry', score: best, country: myCountry || '' }).then(j => {
-      try { localStorage.removeItem('snakePendingBest'); } catch (e) {}
+    gameApi({ action: 'retry', room, score: best, country: myCountry || '' }).then(j => {
+      try { localStorage.removeItem(pendKey()); } catch (e) {}
       if (j && typeof j.best === 'number') healLocalFromServer(piUser.username, Math.floor(j.best));
       if (j && Array.isArray(j.rows)) { boardRowsCache = j.rows; drawBoard(j.rows); }
     }).catch(() => { try { submitScore(); } catch (e) {} });
@@ -2067,7 +2116,7 @@ function submitScore() {
     if (pend && pend.score > best && pend.name === (signedName || name)) { best = Math.floor(pend.score); name = String(pend.name || name).slice(0, 24); }
     if (signedName) name = signedName; // the score row always carries the verified Pi username
     if (best <= 0) return;
-    try { localStorage.setItem('snakePendingBest', JSON.stringify({ name, score: best })); } catch (e) {}
+    try { localStorage.setItem(pendKey(), JSON.stringify({ name, score: best })); } catch (e) {}
     const ref = col.doc(scoreDocId());
     const legacyRef = scoreDocId() !== myId ? col.doc(myId) : null; // pre-unification doc, keyed by the app-scoped uid
     fbDb.runTransaction(tx => {
@@ -2083,7 +2132,7 @@ function submitScore() {
         return target;
       });
     }).then(held => {
-      try { localStorage.removeItem('snakePendingBest'); } catch (e) {}
+      try { localStorage.removeItem(pendKey()); } catch (e) {}
       if (typeof held === 'number') { healLocalFromServer(name, Math.floor(held)); maybeUpdateBoard(name, Math.floor(held)); }
       renderGlobalScores();
     }).catch(() => { /* pending stays in localStorage and is retried later */ });
@@ -2094,7 +2143,7 @@ function submitScore() {
 // instead of one read per player row. A player's own game refreshes the
 // summary when their best (or country) changes the board; a daily rebuild
 // from the full score collection repairs any drift.
-const BOARD_DOC_ID = '_board_top50';
+function boardDocId() { return isWrap() ? '_board_top50_wrap' : '_board_top50'; }
 const BOARD_SIZE = 50;
 let boardRowsCache = null;
 function boardMerge(rows) {
@@ -2131,7 +2180,7 @@ function maybeUpdateBoard(name, heldScore) {
     if (me.score <= 0) return;
     const run = rows => {
       if (!boardNeedsUpdate(rows, me)) return;
-      const ref = col.doc(BOARD_DOC_ID);
+      const ref = col.doc(boardDocId());
       fbDb.runTransaction(tx => tx.get(ref).then(snap => {
         if (!snap.exists) return null; // the summary is created by the daily rebuild; never create a partial one here
         const cur = snap.data() && Array.isArray(snap.data().rows) ? snap.data().rows : [];
@@ -2141,7 +2190,7 @@ function maybeUpdateBoard(name, heldScore) {
       })).then(next => { if (Array.isArray(next)) { boardRowsCache = next; drawBoard(next); } }).catch(() => {});
     };
     if (boardRowsCache) run(boardRowsCache);
-    else col.doc(BOARD_DOC_ID).get().then(snap => run(snap.exists && snap.data() ? snap.data().rows : null)).catch(() => {});
+    else col.doc(boardDocId()).get().then(snap => run(snap.exists && snap.data() ? snap.data().rows : null)).catch(() => {});
   } catch (e) {}
 }
 function drawBoard(rows) {
@@ -2155,7 +2204,7 @@ function drawBoard(rows) {
 function renderGlobalScores() {
   const col = scoresCol();
   if (!col) return;
-  col.doc(BOARD_DOC_ID).get().then(snap => {
+  col.doc(boardDocId()).get().then(snap => {
     if (snap.exists && snap.data() && Array.isArray(snap.data().rows)) { boardRowsCache = snap.data().rows; drawBoard(boardRowsCache); }
     else renderGlobalScoresFallback();
   }).catch(() => renderGlobalScoresFallback());
@@ -2167,7 +2216,7 @@ function renderGlobalScoresFallback() {
   if (!col) return;
   col.orderBy('score', 'desc').limit(BOARD_SIZE).get().then(snap => {
     const rows = [];
-    snap.forEach(d => { const v = d.data(); if (v && typeof v.score === 'number') rows.push({ id: d.id, name: String(v.name || '???'), score: v.score, country: String(v.country || '') }); });
+    snap.forEach(d => { const v = d.data(); const wrapDoc = d.id.startsWith('piw:') || d.id.endsWith(':wrap'); if (wrapDoc !== isWrap()) return; if (v && typeof v.score === 'number') rows.push({ id: d.id, name: String(v.name || '???'), score: v.score, country: String(v.country || '') }); });
     boardRowsCache = boardMerge(rows);
     drawBoard(boardRowsCache);
   }).catch(() => {});
@@ -2222,13 +2271,13 @@ async function gameApi(payload) {
 function recordPlay() {
   try {
     if (typeof piUser !== 'undefined' && piUser && piUser.username) {
-      serverPlayPromise = gameApi({ action: 'start', country: myCountry || '', x2: !!((player && player.alwaysBoost) || TEST_BOOST) }).then(j => (j && j.playId) || null).catch(() => null);
+      serverPlayPromise = gameApi({ action: 'start', room, country: myCountry || '', x2: !!((player && player.alwaysBoost) || TEST_BOOST) }).then(j => (j && j.playId) || null).catch(() => null);
       return;
     }
     if (!fbDb || !myId) return;
     const d = new Date(Date.now() + 9 * 3600 * 1000).toISOString().slice(0, 10); // JST date
     const p = myId;
-    lastPlayRef = fbDb.collection('snakePlays').add({ p, n: String((player && player.name) || '').slice(0, 24), d, t: Date.now(), c: myCountry || '', ip: myIp || '' });
+    lastPlayRef = fbDb.collection('snakePlays').add({ rm: room, p, n: String((player && player.name) || '').slice(0, 24), d, t: Date.now(), c: myCountry || '', ip: myIp || '' });
     lastPlayRef.catch(() => {});
   } catch (e) {}
 }
@@ -2242,7 +2291,7 @@ function recordFinalScore() {
       pr.then(pid => {
         if (!pid) { scoreViaServer = false; try { submitScore(); } catch (e) {} return; }
         gameApi({ action: 'score', playId: pid, score: s, country: myCountry || '' }).then(j => {
-          try { localStorage.removeItem('snakePendingBest'); } catch (e) {}
+          try { localStorage.removeItem(pendKey()); } catch (e) {}
           if (j && typeof j.best === 'number') healLocalFromServer(piUser.username, Math.floor(j.best));
           if (j && Array.isArray(j.rows)) { boardRowsCache = j.rows; drawBoard(j.rows); }
         }).catch(() => { scoreViaServer = false; try { submitScore(); } catch (e) {} });
