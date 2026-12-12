@@ -72,6 +72,7 @@
   .skintab { padding: 7px 14px; margin: 0 3px; border-radius: 999px; border: 1px solid rgba(140,160,255,.45); background: rgba(40,60,140,.35); color: #dfe8ff; font-size: 13px; cursor: pointer; }
   .skintab.sel { background: #2b6fe0; color: #fff; border-color: transparent; }
   .skincell { background: rgba(16,22,44,.85); border: 1px solid rgba(140,160,255,.25); border-radius: 10px; padding: 6px 4px 7px; text-align: center; }
+  .skincell.eq { border: 2px solid #4dd8ff; box-shadow: 0 0 10px rgba(77,216,255,.55); }
   .skincell .no { font-size: 11px; color: #9fb4ff; margin-top: 2px; }
   .skincell button { margin-top: 4px; padding: 4px 10px; border-radius: 999px; border: 1px solid rgba(140,160,255,.5); background: rgba(60,90,180,.4); color: #fff; font-size: 11px; cursor: pointer; }
   .skincell button.buy { border-color: #c9a227; background: rgba(201,162,39,.2); color: #ffd75e; }
@@ -193,7 +194,7 @@
 "use strict";
 // ---------------- world constants ----------------
 const ARENA_R = 2200;            // arena radius (world units)
-const BUILD_V = 182;              // bump together with every publish; the update check below compares against the served page
+const BUILD_V = 183;              // bump together with every publish; the update check below compares against the served page
 const ORB_COUNT = 2600; // food doubled again (2026-11-10)
 const BOT_COUNT = 19; // 20 snakes in total, player included
 const BASE_SPEED = 2.35, BOOST_SPEED = 4.35;
@@ -1090,7 +1091,7 @@ function renderSkins() {
   }
   if (skinScrollEq && skinTab === 'owned') { const ei = ids.indexOf(skinEquipped); if (ei >= skinShown) skinShown = ei + 1; }
   for (const id of ids.slice(0, skinShown)) {
-    const cell = document.createElement('div'); cell.className = 'skincell'; cell.dataset.id = id;
+    const cell = document.createElement('div'); cell.className = 'skincell' + ((id === skinEquipped || (id < 0 && skinEquipped < 0)) && skinTab === 'owned' ? ' eq' : ''); cell.dataset.id = id;
     const cv = document.createElement('canvas'); cv.width = 88; cv.height = 32; skinPreview(cv, id); cell.appendChild(cv);
     const no = document.createElement('div'); no.className = 'no'; no.textContent = id < 0 ? T('skRandom') : skinName(id); cell.appendChild(no);
     if (skinTab === 'owned') {
@@ -1107,7 +1108,7 @@ function renderSkins() {
   if (skinScrollEq && skinTab === 'owned') {
     skinScrollEq = false;
     const cell = grid.querySelector('[data-id="' + skinEquipped + '"]');
-    if (cell) requestAnimationFrame(() => { wrap.scrollTop = Math.max(0, cell.offsetTop - (wrap.clientHeight - cell.offsetHeight) / 2); });
+    if (cell) requestAnimationFrame(() => { const wr = wrap.getBoundingClientRect(), cr = cell.getBoundingClientRect(); wrap.scrollTop = Math.max(0, wrap.scrollTop + (cr.top - wr.top) - (wrap.clientHeight - cr.height) / 2); });
   } else wrap.scrollTop = keepScroll;
 }
 // ---------------- snake display settings: per-skin bead sequence ----------------
