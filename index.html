@@ -194,7 +194,7 @@
 "use strict";
 // ---------------- world constants ----------------
 const ARENA_R = 2200;            // arena radius (world units)
-const BUILD_V = 186;              // bump together with every publish; the update check below compares against the served page
+const BUILD_V = 187;              // bump together with every publish; the update check below compares against the served page
 const ORB_COUNT = 2600; // food doubled again (2026-11-10)
 const BOT_COUNT = 19; // 20 snakes in total, player included
 const BASE_SPEED = 2.35, BOOST_SPEED = 4.35;
@@ -1584,12 +1584,14 @@ function drawScopeMap(zoom) {
   ctx.strokeStyle = 'rgba(255,255,255,0.35)'; ctx.lineWidth = 1;
   ctx.strokeRect(mx(player.x) - vw / 2, my(player.y) - vh / 2, vw, vh);
   const trail = (s, col) => { const w = Math.max(1.2, Math.min(6, 1.2 + Math.sqrt(Math.max(0, s.score || 0)) / 18)); // line thickness shows body size: trail length is capped, so a bigger snake is drawn thicker
+    const hr = Math.min(7, 2 + Math.sqrt(Math.max(0, s.score || 0)) / 60); // head circle keeps growing after the line hits its cap (7px at 90,000 points)
     if (!s.pts || s.pts.length < 2) {
-      ctx.beginPath(); ctx.arc(mx(s.x), my(s.y), Math.max(2, w), 0, 6.29); ctx.fillStyle = col; ctx.fill(); return;
+      ctx.beginPath(); ctx.arc(mx(s.x), my(s.y), hr, 0, 6.29); ctx.fillStyle = col; ctx.fill(); return;
     }
     ctx.beginPath();
     for (let i = 0; i < s.pts.length; i += 4) { const q = s.pts[i]; if (i === 0) ctx.moveTo(mx(q.x), my(q.y)); else ctx.lineTo(mx(q.x), my(q.y)); }
     ctx.strokeStyle = col; ctx.lineWidth = w; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.stroke();
+    ctx.beginPath(); ctx.arc(mx(s.pts[0].x), my(s.pts[0].y), hr, 0, 6.29); ctx.fillStyle = col; ctx.fill();
   };
   for (const s of snakes) { if (s === player || !s.alive) continue; trail(s, s.color || '#ccc'); }
   for (const r of remoteRenderList()) { if (!r.alive) continue; trail(r, r.color || '#ccc'); }
