@@ -198,7 +198,7 @@
 "use strict";
 // ---------------- world constants ----------------
 const ARENA_R = 2200;            // arena radius (world units)
-const BUILD_V = 195;              // bump together with every publish; the update check below compares against the served page
+const BUILD_V = 196;              // bump together with every publish; the update check below compares against the served page
 const ORB_COUNT = 2600; // food doubled again (2026-11-10)
 const BOT_COUNT = 19; // 20 snakes in total, player included
 const BASE_SPEED = 2.35, BOOST_SPEED = 4.35;
@@ -1241,7 +1241,9 @@ function setRoom(r) {
   if (fbDb) { try { fbDb.collection('snakeScores').doc(scoreDocId()).get().then(snap => { if (snap.exists && snap.data() && snap.data().score > myBestEver) myBestEver = Math.floor(snap.data().score); }).catch(() => {}); } catch (e) {} }
   if (!running) { demoMode = true; spawnWorld(T('you')); }
   try { renderGlobalScores(); } catch (e) {}
-  publishNow();
+  // Not in a game: publishNow() is a no-op, so remove the old room's record
+  // instead of leaving it behind for the other room's players.
+  if (running) publishNow(); else leaveOnline();
 }
 document.getElementById('roomClassic').addEventListener('click', () => setRoom('classic'));
 document.getElementById('roomWrap').addEventListener('click', () => setRoom('wrap'));
@@ -1648,28 +1650,17 @@ function drawScopeMap(zoom) {
     if (!s.pts || s.pts.length < 2) {
       ctx.beginPath(); ctx.arc(mx(s.x), my(s.y), hr, 0, 6.29); ctx.fillStyle = col; ctx.fill(); return;
     }
-    // Classic room: points can sit outside the arena circle (a remote's
-    // interpolation offset shifting its trail, or a wall death past the rim).
-    // The scope clip then left only a detached tail tick at the circle edge
-    // (Tae-chan report 2026-12-19). Lift the pen over out-of-arena points so
-    // no clipped fragment shows; in-arena parts still draw normally.
-    const out = q => !isWrap() && Math.hypot(q.x, q.y) > ARENA_R;
     ctx.beginPath();
-    let pen = false;
     for (let i = 0; i < s.pts.length; i += 4) { const q = s.pts[i];
-      if (out(q)) { pen = false; continue; }
-      if (!pen) { ctx.moveTo(mx(q.x), my(q.y)); pen = true; }
+      if (i === 0) ctx.moveTo(mx(q.x), my(q.y));
       else { const p = s.pts[i - 4];
         if (isWrap() && (Math.abs(q.x - p.x) > ARENA_R || Math.abs(q.y - p.y) > ARENA_R)) ctx.moveTo(mx(q.x), my(q.y)); // seam: lift the pen
         else ctx.lineTo(mx(q.x), my(q.y)); } }
     ctx.strokeStyle = col; ctx.lineWidth = w; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.stroke();
-    if (!out(s.pts[0])) { ctx.beginPath(); ctx.arc(mx(s.pts[0].x), my(s.pts[0].y), hr, 0, 6.29); ctx.fillStyle = col; ctx.fill(); }
+    ctx.beginPath(); ctx.arc(mx(s.pts[0].x), my(s.pts[0].y), hr, 0, 6.29); ctx.fillStyle = col; ctx.fill();
   };
   for (const s of snakes) { if (s === player || !s.alive) continue; trail(s, s.color || '#ccc'); }
-  // A remote that stopped updating stays as a still snake on the main screen
-  // for REMOTE_KEEP_MS (settled design), but its frozen trail fragment must
-  // not linger in the scope: skip remotes silent for over 4 s here only.
-  for (const r of remoteRenderList()) { if (!r.alive || Date.now() - (r.seenAt || 0) > 4000) continue; trail(r, r.color || '#ccc'); }
+  for (const r of remoteRenderList()) { if (!r.alive) continue; trail(r, r.color || '#ccc'); }
   trail(player, '#ffffff');
   ctx.restore();
   const px = mx(player.x), py = my(player.y);
@@ -1902,7 +1893,10 @@ let fbDb = null, rtDb = null, presenceRef = null, myRef = null, onlineReady = fa
 const remotes = new Map(); // id -> {name,color,score,alive,x,y,ang,pts,dispX,dispY,seenAt,droppedOrbs}
 const REMOTE_KEEP_MS = 2 * 60 * 1000; // a player who stops updating (app switch / break) stays visible as a still snake this long, so they never vanish and suddenly reappear on top of someone (Akira, 2026-12-10; 10 min, then 5, then 2 the same night)
 function loadScript(src) { return new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = rej; document.head.appendChild(s); }); }
+let syncStarted = false;
 function startSync() {
+  if (syncStarted) return; // piBoot success/fail must not initialise Firebase twice
+  syncStarted = true;
   loadScript('https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js')
     .then(() => loadScript('https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js'))
     .then(() => loadScript('https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js'))
@@ -1927,10 +1921,18 @@ function startSync() {
         // reconnect after a drop) must not kill for a moment: it can land
         // on top of a player who had no chance to see it coming
         // (hksk7050 report 2026-12-11: hydellmills vanishing and returning).
-        if (d.alive && (r.x == null || Math.hypot(wd(d.x - r.x), wd(d.y - r.y)) > 300 || now - (r.seenAt || 0) > 3000)) r.noKillUntil = now + 2000;
-        Object.assign(r, { rm: d.rm === 'wrap' ? 'wrap' : 'classic', name: d.name, color: d.color, sk: (typeof d.sk === 'number' && d.sk >= 0) ? d.sk : null, sm: (d.sm === 1 || d.sm === 2 || d.sm === 3) ? d.sm : 0, score: d.score || 0, alive: !!d.alive,
+        const jumped = r.x == null || Math.hypot(wd(d.x - r.x), wd(d.y - r.y)) > 300 || now - (r.seenAt || 0) > 3000;
+        if (d.alive && jumped) { r.noKillUntil = now + 2000; r.dispX = d.x; r.dispY = d.y; } // snap: a shifted trail must never be drawn outside its real place
+        const pts = decodePts(d.pts);
+        // Room by geometry as a guard: a classic snake dies at the wall
+        // (radius ARENA_R, overshoot only a few units), so a head/body well
+        // outside the circle can only be a wrap-room (square world) record
+        // whose rm is missing or wrong. Never show it in the classic room.
+        const outsideCircle = Math.hypot(d.x || 0, d.y || 0) > ARENA_R + 40 || pts.some(p => Math.hypot(p.x, p.y) > ARENA_R + 40);
+        const rm = outsideCircle ? 'wrap' : (d.rm === 'wrap' ? 'wrap' : 'classic');
+        Object.assign(r, { rm, name: d.name, color: d.color, sk: (typeof d.sk === 'number' && d.sk >= 0) ? d.sk : null, sm: (d.sm === 1 || d.sm === 2 || d.sm === 3) ? d.sm : 0, score: d.score || 0, alive: !!d.alive,
                            x: d.x, y: d.y, ang: d.ang || 0, seenAt: (d.t && d.t < now) ? d.t : now,
-                           pts: decodePts(d.pts) });
+                           pts });
         if (wasAlive && !r.alive && !r.droppedOrbs) { // they died on their screen: drop their orbs here too
           r.droppedOrbs = true;
           const dd = deathDrop(r.score, Math.ceil(r.pts.length / 2));
@@ -1951,7 +1953,15 @@ function startSync() {
         if (r && r.alive) return;
         remotes.delete(snap.key); topUpBots();
       });
-      try { myRef.onDisconnect().remove(); } catch (e) {} // server removes my node if the connection drops
+      // Server removes my node if the connection drops. onDisconnect is
+      // one-shot per connection, so re-register it on every reconnect;
+      // registering only once left alive=true records in RTDB for days
+      // after a drop/reconnect cycle.
+      try {
+        rtDb.ref('.info/connected').on('value', snap => {
+          if (snap.val() === true) { try { myRef.onDisconnect().remove(); } catch (e) {} publishNow(); }
+        });
+      } catch (e) { try { myRef.onDisconnect().remove(); } catch (e2) {} }
       setInterval(publishNow, 200);
       setInterval(() => {
         const now = Date.now(); let gone = false;
@@ -2004,7 +2014,7 @@ function remoteRenderList() {
   for (const r of remotes.values()) {
     if ((r.rm || 'classic') !== room) continue;
     const dx = wd(r.dispX - r.x), dy = wd(r.dispY - r.y);
-    out.push({ name: r.name, color: r.color, sk: r.sk, sm: r.sm || 0, remote: true, isPlayer: false, alive: r.alive, seenAt: r.seenAt,
+    out.push({ name: r.name, color: r.color, sk: r.sk, sm: r.sm || 0, remote: true, isPlayer: false, alive: r.alive,
                x: r.dispX, y: r.dispY, ang: r.ang, score: r.score,
                pts: r.pts.map(p => ({ x: wrapPos(p.x + dx), y: wrapPos(p.y + dy) })) });
   }
@@ -2391,7 +2401,7 @@ function backToTop() {
   startScr.classList.remove('hidden');
   syncVerTag();
   syncScopeUi();
-  publishNow();
+  leaveOnline(); // game is over: do not leave a stale presence record behind
 }
 document.getElementById('againBtn').addEventListener('click', backToTop);
 document.getElementById('nameIn').addEventListener('keydown', e => { if (e.key === 'Enter') startGame(); });
