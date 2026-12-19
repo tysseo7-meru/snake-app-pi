@@ -198,7 +198,7 @@
 "use strict";
 // ---------------- world constants ----------------
 const ARENA_R = 2200;            // arena radius (world units)
-const BUILD_V = 194;              // bump together with every publish; the update check below compares against the served page
+const BUILD_V = 195;              // bump together with every publish; the update check below compares against the served page
 const ORB_COUNT = 2600; // food doubled again (2026-11-10)
 const BOT_COUNT = 19; // 20 snakes in total, player included
 const BASE_SPEED = 2.35, BOOST_SPEED = 4.35;
@@ -1648,17 +1648,28 @@ function drawScopeMap(zoom) {
     if (!s.pts || s.pts.length < 2) {
       ctx.beginPath(); ctx.arc(mx(s.x), my(s.y), hr, 0, 6.29); ctx.fillStyle = col; ctx.fill(); return;
     }
+    // Classic room: points can sit outside the arena circle (a remote's
+    // interpolation offset shifting its trail, or a wall death past the rim).
+    // The scope clip then left only a detached tail tick at the circle edge
+    // (Tae-chan report 2026-12-19). Lift the pen over out-of-arena points so
+    // no clipped fragment shows; in-arena parts still draw normally.
+    const out = q => !isWrap() && Math.hypot(q.x, q.y) > ARENA_R;
     ctx.beginPath();
+    let pen = false;
     for (let i = 0; i < s.pts.length; i += 4) { const q = s.pts[i];
-      if (i === 0) ctx.moveTo(mx(q.x), my(q.y));
+      if (out(q)) { pen = false; continue; }
+      if (!pen) { ctx.moveTo(mx(q.x), my(q.y)); pen = true; }
       else { const p = s.pts[i - 4];
         if (isWrap() && (Math.abs(q.x - p.x) > ARENA_R || Math.abs(q.y - p.y) > ARENA_R)) ctx.moveTo(mx(q.x), my(q.y)); // seam: lift the pen
         else ctx.lineTo(mx(q.x), my(q.y)); } }
     ctx.strokeStyle = col; ctx.lineWidth = w; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.stroke();
-    ctx.beginPath(); ctx.arc(mx(s.pts[0].x), my(s.pts[0].y), hr, 0, 6.29); ctx.fillStyle = col; ctx.fill();
+    if (!out(s.pts[0])) { ctx.beginPath(); ctx.arc(mx(s.pts[0].x), my(s.pts[0].y), hr, 0, 6.29); ctx.fillStyle = col; ctx.fill(); }
   };
   for (const s of snakes) { if (s === player || !s.alive) continue; trail(s, s.color || '#ccc'); }
-  for (const r of remoteRenderList()) { if (!r.alive) continue; trail(r, r.color || '#ccc'); }
+  // A remote that stopped updating stays as a still snake on the main screen
+  // for REMOTE_KEEP_MS (settled design), but its frozen trail fragment must
+  // not linger in the scope: skip remotes silent for over 4 s here only.
+  for (const r of remoteRenderList()) { if (!r.alive || Date.now() - (r.seenAt || 0) > 4000) continue; trail(r, r.color || '#ccc'); }
   trail(player, '#ffffff');
   ctx.restore();
   const px = mx(player.x), py = my(player.y);
@@ -1993,7 +2004,7 @@ function remoteRenderList() {
   for (const r of remotes.values()) {
     if ((r.rm || 'classic') !== room) continue;
     const dx = wd(r.dispX - r.x), dy = wd(r.dispY - r.y);
-    out.push({ name: r.name, color: r.color, sk: r.sk, sm: r.sm || 0, remote: true, isPlayer: false, alive: r.alive,
+    out.push({ name: r.name, color: r.color, sk: r.sk, sm: r.sm || 0, remote: true, isPlayer: false, alive: r.alive, seenAt: r.seenAt,
                x: r.dispX, y: r.dispY, ang: r.ang, score: r.score,
                pts: r.pts.map(p => ({ x: wrapPos(p.x + dx), y: wrapPos(p.y + dy) })) });
   }
