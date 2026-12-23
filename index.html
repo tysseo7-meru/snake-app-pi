@@ -198,7 +198,7 @@
 "use strict";
 // ---------------- world constants ----------------
 const ARENA_R = 2200;            // arena radius (world units)
-const BUILD_V = 196;              // bump together with every publish; the update check below compares against the served page
+const BUILD_V = 197;              // bump together with every publish; the update check below compares against the served page
 const ORB_COUNT = 2600; // food doubled again (2026-11-10)
 const BOT_COUNT = 19; // 20 snakes in total, player included
 const BASE_SPEED = 2.35, BOOST_SPEED = 4.35;
@@ -1458,10 +1458,50 @@ function stepSnake(s, dt) {
   if (pts.length > 1400) pts.length = 1400;
 }
 function eatOrbs(s) {
-  const r = radiusOf(s) + 5;
+  // Akira's decision (2026-12-23): orbs under the whole body are eaten, not
+  // just at the head. The eating width follows the drawn body: radiusOf*1.14,
+  // tapering to 0.35x at the tail (same taper as drawSnake).
+  const r = radiusOf(s), n = s.pts.length;
+  // Sample body stamps spaced ~0.45x the local drawn radius; orbs are then
+  // tested against the segments between stamps (capsule test with the radius
+  // interpolated along the segment), so there are no gaps between stamps.
+  const stamps = [{ x: s.x, y: s.y, rr: r * 1.14 }];
+  let lx = s.x, ly = s.y;
+  for (let i = 0; i < n; i++) {
+    const p = s.pts[i];
+    const tailT = Math.min(1, (n - i) / (n * 0.25 + 1));
+    const rr = r * 1.14 * (0.35 + 0.65 * tailT);
+    const dx = wd(p.x - lx), dy = wd(p.y - ly);
+    if (i === n - 1 || dx * dx + dy * dy >= Math.max(3, rr * 0.45) * Math.max(3, rr * 0.45)) {
+      stamps.push({ x: p.x, y: p.y, rr }); lx = p.x; ly = p.y;
+    }
+  }
+  // Bounding box of the body (classic room only; in the wrap room the body
+  // can straddle the edge, so every orb is tested with wrapped deltas).
+  let minX = 1e9, maxX = -1e9, minY = 1e9, maxY = -1e9;
+  if (!isWrap()) for (const st of stamps) {
+    if (st.x - st.rr < minX) minX = st.x - st.rr;
+    if (st.x + st.rr > maxX) maxX = st.x + st.rr;
+    if (st.y - st.rr < minY) minY = st.y - st.rr;
+    if (st.y + st.rr > maxY) maxY = st.y + st.rr;
+  }
   for (let i = orbs.length - 1; i >= 0; i--) {
-    const o = orbs[i], dx = wd(o.x - s.x), dy = wd(o.y - s.y);
-    if (dx * dx + dy * dy < (r + o.r) * (r + o.r)) { s.score += o.val; orbs.splice(i, 1); if (orbs.length < ORB_COUNT) { const p = randInArena(); orbs.push(makeOrb(p.x, p.y)); } }
+    const o = orbs[i];
+    if (!isWrap() && (o.x < minX - o.r || o.x > maxX + o.r || o.y < minY - o.r || o.y > maxY + o.r)) continue;
+    let eaten = false;
+    for (let j = 0; j < stamps.length - 1 && !eaten; j++) {
+      const a = stamps[j], b = stamps[j + 1];
+      const ax = wd(a.x - o.x), ay = wd(a.y - o.y);
+      const bx = wd(b.x - o.x), by = wd(b.y - o.y);
+      const abx = bx - ax, aby = by - ay;
+      const len2 = abx * abx + aby * aby;
+      let t = len2 > 0 ? -(ax * abx + ay * aby) / len2 : 0;
+      t = t < 0 ? 0 : t > 1 ? 1 : t;
+      const cx = ax + abx * t, cy = ay + aby * t;
+      const rr = a.rr + (b.rr - a.rr) * t + o.r;
+      if (cx * cx + cy * cy < rr * rr) eaten = true;
+    }
+    if (eaten) { s.score += o.val; orbs.splice(i, 1); if (orbs.length < ORB_COUNT) { const p = randInArena(); orbs.push(makeOrb(p.x, p.y)); } }
   }
 }
 function deathDrop(score, orbCount) { // {v, extra}: the first `extra` orbs are worth v+1, the rest v — so the drop total follows T(score): ~26+score up to the cap, then +30*sqrt(overage), diminishing but never decreasing
