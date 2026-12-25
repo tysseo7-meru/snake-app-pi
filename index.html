@@ -814,7 +814,8 @@ function buildSprites(color, spec) {
           g.beginPath(); g.moveTo(48 - w, y); g.lineTo(48 + w, y); g.stroke(); }
         g.fillStyle = '#c98f36'; g.fillRect(-2, 82, 100, 16); }; // sand
       // bead 2: America stripes / Egypt pyramid / Indonesia flag flipped top-bottom (white over red) /
-      // Nigeria bead 2: flag rotated 90 degrees clockwise (green-white-green horizontal stripes; Akira, 2026-12-25)
+      // Nigeria bead 2: flag rotated 90 degrees clockwise with green/white swapped, then rotated
+      // 90 degrees clockwise again (white-green-white vertical stripes; Akira, 2026-12-25)
       // Korea, India, America, Indonesia and Egypt: both beads rotated 90 degrees clockwise (Akira, 2026-12-25)
       const rotR = (fn) => (g) => { g.save(); g.translate(96, 0); g.rotate(Math.PI / 2); fn(g); g.restore(); };
       const rotBoth = ['kr', 'in', 'us', 'id', 'eg'].includes(spec.flag);
@@ -822,7 +823,9 @@ function buildSprites(color, spec) {
       const bead2draw = spec.flag === 'us' ? stripes
         : spec.flag === 'eg' ? pyramid
         : spec.flag === 'id' ? (g) => { g.save(); g.translate(0, 96); g.scale(1, -1); flagDraw.id(g); g.restore(); }
-        : spec.flag === 'ng' ? rotR(flagDraw.ng)
+        : spec.flag === 'ng' ? (g) => { g.fillStyle = '#ffffff'; g.fillRect(-2, -2, 35, 100);
+            g.fillStyle = '#008751'; g.fillRect(33, -2, 33, 100);
+            g.fillStyle = '#ffffff'; g.fillRect(66, -2, 34, 100); }
         : plain2;
       const bead2 = beadCanvas(spec.flag === 'eg' ? '#f2b04e' : (spec.color2 || '#ffffff'), 1, rotBoth ? rotR(bead2draw) : bead2draw);
       const bead1 = beadCanvas(color, 1, rotBoth ? rotR(flagDraw[spec.flag]) : flagDraw[spec.flag]);
