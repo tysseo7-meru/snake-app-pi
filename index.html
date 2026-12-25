@@ -198,7 +198,7 @@
 "use strict";
 // ---------------- world constants ----------------
 const ARENA_R = 2200;            // arena radius (world units)
-const BUILD_V = 203;              // bump together with every publish; the update check below compares against the served page
+const BUILD_V = 204;              // bump together with every publish; the update check below compares against the served page
 const ORB_COUNT = 2600; // food doubled again (2026-11-10)
 const BOT_COUNT = 19; // 20 snakes in total, player included
 const BASE_SPEED = 2.35, BOOST_SPEED = 4.35;
@@ -814,7 +814,7 @@ function buildSprites(color, spec) {
           g.beginPath(); g.moveTo(48 - w, y); g.lineTo(48 + w, y); g.stroke(); }
         g.fillStyle = '#c98f36'; g.fillRect(-2, 82, 100, 16); }; // sand
       // bead 2: America stripes / Egypt pyramid / Indonesia flag flipped top-bottom (white over red) /
-      // Nigeria flag rotated 90 degrees clockwise (green-white-green vertical stripes become horizontal)
+      // Nigeria bead 2: flag rotated 90 degrees clockwise with green and white swapped (white-green-white horizontal stripes; Akira, 2026-12-25)
       // Korea, India, America, Indonesia and Egypt: both beads rotated 90 degrees clockwise (Akira, 2026-12-25)
       const rotR = (fn) => (g) => { g.save(); g.translate(96, 0); g.rotate(Math.PI / 2); fn(g); g.restore(); };
       const rotBoth = ['kr', 'in', 'us', 'id', 'eg'].includes(spec.flag);
@@ -822,7 +822,9 @@ function buildSprites(color, spec) {
       const bead2draw = spec.flag === 'us' ? stripes
         : spec.flag === 'eg' ? pyramid
         : spec.flag === 'id' ? (g) => { g.save(); g.translate(0, 96); g.scale(1, -1); flagDraw.id(g); g.restore(); }
-        : spec.flag === 'ng' ? rotR(flagDraw.ng)
+        : spec.flag === 'ng' ? rotR((g) => { g.fillStyle = '#ffffff'; g.fillRect(-2, -2, 35, 100);
+            g.fillStyle = '#008751'; g.fillRect(33, -2, 33, 100);
+            g.fillStyle = '#ffffff'; g.fillRect(66, -2, 34, 100); })
         : plain2;
       const bead2 = beadCanvas(spec.flag === 'eg' ? '#f2b04e' : (spec.color2 || '#ffffff'), 1, rotBoth ? rotR(bead2draw) : bead2draw);
       const bead1 = beadCanvas(color, 1, rotBoth ? rotR(flagDraw[spec.flag]) : flagDraw[spec.flag]);
@@ -1014,7 +1016,7 @@ function skinSpec(id) {
     else if (k === 567) spec = { color: '#de2910', pat: 'flag', flag: 'hk', accent: '#ffffff', color2: '#de2910' }; // ホンコン: flag + red bead
     else if (k === 568) spec = { color: '#ce1126', pat: 'flag', flag: 'eg', accent: '#c09300', color2: '#f2b04e' }; // エジプト: flag + pyramid bead
     else if (k === 569) spec = { color: '#e70011', pat: 'flag', flag: 'id', accent: '#ffffff', color2: '#ffffff' }; // インドネシア: flag + top-bottom flipped flag bead
-    else if (k === 570) spec = { color: '#008751', pat: 'flag', flag: 'ng', accent: '#ffffff', color2: '#008751' }; // ナイジェリア: flag + flag bead rotated 90 degrees clockwise
+    else if (k === 570) spec = { color: '#008751', pat: 'flag', flag: 'ng', accent: '#ffffff', color2: '#008751' }; // ナイジェリア: flag + bead rotated 90 degrees clockwise with green/white swapped
     else { // cross sets: gold/silver/gray/white x the 9 hues, and the 9 hues x gold/silver/gray/white
       const hues = [0, 30, 55, 85, 130, 178, 222, 272, 318];
       const tones = [
