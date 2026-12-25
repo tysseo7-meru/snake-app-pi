@@ -198,7 +198,7 @@
 "use strict";
 // ---------------- world constants ----------------
 const ARENA_R = 2200;            // arena radius (world units)
-const BUILD_V = 199;              // bump together with every publish; the update check below compares against the served page
+const BUILD_V = 200;              // bump together with every publish; the update check below compares against the served page
 const ORB_COUNT = 2600; // food doubled again (2026-11-10)
 const BOT_COUNT = 19; // 20 snakes in total, player included
 const BASE_SPEED = 2.35, BOOST_SPEED = 4.35;
@@ -814,11 +814,11 @@ function buildSprites(color, spec) {
           g.beginPath(); g.moveTo(48 - w, y); g.lineTo(48 + w, y); g.stroke(); }
         g.fillStyle = '#c98f36'; g.fillRect(-2, 82, 100, 16); }; // sand
       // bead 2: America stripes / Egypt pyramid / Indonesia flag flipped top-bottom (white over red) /
-      // Nigeria flag mirrored left-right (the green-white-green design is symmetric, so it looks the same)
+      // Nigeria flag rotated 90 degrees clockwise (green-white-green vertical stripes become horizontal)
       const bead2 = spec.flag === 'us' ? beadCanvas('#ffffff', 1, stripes)
         : spec.flag === 'eg' ? beadCanvas('#f2b04e', 1, pyramid)
         : spec.flag === 'id' ? beadCanvas('#ffffff', 1, (g) => { g.save(); g.translate(0, 96); g.scale(1, -1); flagDraw.id(g); g.restore(); })
-        : spec.flag === 'ng' ? beadCanvas('#008751', 1, (g) => { g.save(); g.translate(96, 0); g.scale(-1, 1); flagDraw.ng(g); g.restore(); })
+        : spec.flag === 'ng' ? beadCanvas('#008751', 1, (g) => { g.save(); g.translate(96, 0); g.rotate(Math.PI / 2); flagDraw.ng(g); g.restore(); })
         : beadCanvas(spec.color2 || '#ffffff', 1);
       list = [beadCanvas(color, 1, flagDraw[spec.flag]), bead2];
       break; }
@@ -1008,7 +1008,7 @@ function skinSpec(id) {
     else if (k === 567) spec = { color: '#de2910', pat: 'flag', flag: 'hk', accent: '#ffffff', color2: '#de2910' }; // ホンコン: flag + red bead
     else if (k === 568) spec = { color: '#ce1126', pat: 'flag', flag: 'eg', accent: '#c09300', color2: '#f2b04e' }; // エジプト: flag + pyramid bead
     else if (k === 569) spec = { color: '#e70011', pat: 'flag', flag: 'id', accent: '#ffffff', color2: '#ffffff' }; // インドネシア: flag + top-bottom flipped flag bead
-    else if (k === 570) spec = { color: '#008751', pat: 'flag', flag: 'ng', accent: '#ffffff', color2: '#008751' }; // ナイジェリア: flag + left-right mirrored flag bead
+    else if (k === 570) spec = { color: '#008751', pat: 'flag', flag: 'ng', accent: '#ffffff', color2: '#008751' }; // ナイジェリア: flag + flag bead rotated 90 degrees clockwise
     else { // cross sets: gold/silver/gray/white x the 9 hues, and the 9 hues x gold/silver/gray/white
       const hues = [0, 30, 55, 85, 130, 178, 222, 272, 318];
       const tones = [
