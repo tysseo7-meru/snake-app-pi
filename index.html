@@ -198,7 +198,7 @@
 "use strict";
 // ---------------- world constants ----------------
 const ARENA_R = 2200;            // arena radius (world units)
-const BUILD_V = 197;              // bump together with every publish; the update check below compares against the served page
+const BUILD_V = 198;              // bump together with every publish; the update check below compares against the served page
 const ORB_COUNT = 2600; // food doubled again (2026-11-10)
 const BOT_COUNT = 19; // 20 snakes in total, player included
 const BASE_SPEED = 2.35, BOOST_SPEED = 4.35;
@@ -734,6 +734,48 @@ function buildSprites(color, spec) {
       };
       list = [beadCanvas('#f7931b', 1, picR), beadCanvas('#f7931b', 1, null)];
       break; }
+    case 'flag': { // 国旗シリーズ (2026-12-25): bead 1 = the flag, bead 2 = plain colour (America: red-white stripes)
+      const star = (g, cx, cy, r, col) => { g.beginPath(); g.fillStyle = col;
+        for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, rad = i % 2 === 0 ? r : r * 0.382;
+          const x = cx + Math.cos(a) * rad, y = cy + Math.sin(a) * rad; i ? g.lineTo(x, y) : g.moveTo(x, y); }
+        g.closePath(); g.fill(); };
+      const stripes = (g) => { for (let i = 0; i < 13; i++) { g.fillStyle = i % 2 === 0 ? '#b22234' : '#ffffff'; g.fillRect(-2, -2 + i * 100 / 13, 100, 100 / 13 + 1); } };
+      const flagDraw = {
+        jp: (g) => { g.fillStyle = '#ffffff'; g.fillRect(-2, -2, 100, 100);
+          g.beginPath(); g.fillStyle = '#bc002d'; g.arc(48, 48, 19, 0, 6.29); g.fill(); },
+        vn: (g) => { g.fillStyle = '#da251d'; g.fillRect(-2, -2, 100, 100); star(g, 48, 48, 24, '#ffff00'); },
+        kr: (g) => { g.fillStyle = '#ffffff'; g.fillRect(-2, -2, 100, 100);
+          // taegeuk: red top / blue bottom with the S curve
+          g.beginPath(); g.fillStyle = '#cd2e3a'; g.arc(48, 48, 20, Math.PI, 0); g.fill();
+          g.beginPath(); g.arc(38, 48, 10, Math.PI, 0, true); g.fill();
+          g.beginPath(); g.fillStyle = '#0047a0'; g.arc(48, 48, 20, 0, Math.PI); g.fill();
+          g.beginPath(); g.arc(58, 48, 10, 0, Math.PI, true); g.fill();
+          g.beginPath(); g.fillStyle = '#cd2e3a'; g.arc(58, 48, 10, 0, Math.PI); g.fill();
+          // four trigrams in the corners (simplified bars)
+          g.fillStyle = '#111111';
+          const tri = (cx, cy, rot, broken) => { g.save(); g.translate(cx, cy); g.rotate(rot);
+            for (let i = 0; i < 3; i++) { const y = -9 + i * 7;
+              if (broken[i]) { g.fillRect(-11, y, 9, 3.6); g.fillRect(2, y, 9, 3.6); }
+              else g.fillRect(-11, y, 22, 3.6); }
+            g.restore(); };
+          tri(18, 16, -0.6, [0, 0, 0]); tri(78, 16, 0.6, [1, 0, 1]);
+          tri(18, 80, 0.6, [1, 1, 1]); tri(78, 80, -0.6, [0, 1, 0]); },
+        'in': (g) => { g.fillStyle = '#ff9933'; g.fillRect(-2, -2, 100, 35);
+          g.fillStyle = '#ffffff'; g.fillRect(-2, 33, 100, 33);
+          g.fillStyle = '#138808'; g.fillRect(-2, 66, 100, 34);
+          g.strokeStyle = '#000080'; g.lineWidth = 2.4;
+          g.beginPath(); g.arc(48, 49.5, 11, 0, 6.29); g.stroke();
+          g.lineWidth = 1.4;
+          for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6;
+            g.beginPath(); g.moveTo(48, 49.5); g.lineTo(48 + Math.cos(a) * 11, 49.5 + Math.sin(a) * 11); g.stroke(); }
+          g.beginPath(); g.fillStyle = '#000080'; g.arc(48, 49.5, 2.2, 0, 6.29); g.fill(); },
+        us: (g) => { stripes(g);
+          g.fillStyle = '#3c3b6e'; g.fillRect(-2, -2, 46, 100 * 7 / 13);
+          for (let r = 0; r < 5; r++) for (let c = 0; c < 6; c++) star(g, 4 + c * 7.4, 5 + r * 10.4, 2.6, '#ffffff'); }
+      };
+      const bead2 = spec.flag === 'us' ? beadCanvas('#ffffff', 1, stripes) : beadCanvas(spec.color2 || '#ffffff', 1);
+      list = [beadCanvas(color, 1, flagDraw[spec.flag]), bead2];
+      break; }
     case 'muzan': { // むざん: white hat bead with a black band + black bead with wavy hair strands and a red eye, alternating
       const hat = (g) => {
         g.fillStyle = '#191922'; g.fillRect(-2, 38, 100, 20);
@@ -856,7 +898,7 @@ function skinSpritesFor(id) {
 // IDs 0-11 are the free patterns. ID 12 is a designed pattern (black with a
 // gold stripe). IDs 13-999 are generated deterministically from the ID, so
 // every client renders the same catalog from the ID alone.
-const SKIN_TOTAL = 1562, SKIN_FREE = 12, SKIN_REWARD_ID = 12;
+const SKIN_TOTAL = 1567, SKIN_FREE = 12, SKIN_REWARD_ID = 12;
 const TOKAGE_FACE_IMG = new Image(); // とかげ bead 1 uses Akira's original picture (2026-12-12)
 TOKAGE_FACE_IMG.onload = () => { if (typeof skinSpriteCache2 !== 'undefined') skinSpriteCache2.delete(1560); };
 const OUJA_IMG = new Image(); // 王者 bead 1 uses Akira's original picture (2026-12-13)
@@ -912,6 +954,11 @@ function skinSpec(id) {
     else if (k === 559) spec = { color: '#ffffff', pat: 'okoware', accent: '#f28b8b', color2: '#ffffff' }; // おこわれ: pink-haired face bead + fluffy-fur bead with pink tail, alternating
     else if (k === 560) spec = { color: '#8fae6b', pat: 'tokage', accent: '#d9a05a', color2: '#0b3d2e' }; // とかげ: green lizard face bead + green gradient bead, alternating
     else if (k === 561) spec = { color: '#f7931b', pat: 'ouja', accent: '#ffffff', color2: '#f7931b' }; // 王者: original picture bead + plain orange bead, alternating
+    else if (k === 562) spec = { color: '#ffffff', pat: 'flag', flag: 'jp', accent: '#bc002d', color2: '#ffffff' }; // ニホン: flag + white bead
+    else if (k === 563) spec = { color: '#da251d', pat: 'flag', flag: 'vn', accent: '#ffff00', color2: '#da251d' }; // ベトナム: flag + red bead
+    else if (k === 564) spec = { color: '#ffffff', pat: 'flag', flag: 'kr', accent: '#cd2e3a', color2: '#ffffff' }; // カンコク: flag + white bead
+    else if (k === 565) spec = { color: '#ff9933', pat: 'flag', flag: 'in', accent: '#138808', color2: '#ff9933' }; // インド: flag + orange bead
+    else if (k === 566) spec = { color: '#b22234', pat: 'flag', flag: 'us', accent: '#3c3b6e', color2: '#ffffff' }; // アメリカ: flag + red-white stripes bead
     else { // cross sets: gold/silver/gray/white x the 9 hues, and the 9 hues x gold/silver/gray/white
       const hues = [0, 30, 55, 85, 130, 178, 222, 272, 318];
       const tones = [
@@ -1064,6 +1111,11 @@ function skinName(id) {
   if (id === 1559) return LANG === 'ja' ? 'おこわれ' : 'Okoware';
   if (id === 1560) return LANG === 'ja' ? 'とかげ' : 'Tokage';
   if (id === 1561) return LANG === 'ja' ? '王者' : 'King';
+  if (id === 1562) return LANG === 'ja' ? 'ニホン' : 'Japan';
+  if (id === 1563) return LANG === 'ja' ? 'ベトナム' : 'Vietnam';
+  if (id === 1564) return LANG === 'ja' ? 'カンコク' : 'Korea';
+  if (id === 1565) return LANG === 'ja' ? 'インド' : 'India';
+  if (id === 1566) return LANG === 'ja' ? 'アメリカ' : 'America';
   const spec = skinSpec(id);
   if (spec.pat === 'rainbow') return LANG === 'ja' ? '虹色' : 'Rainbow';
   const pat = SKIN_PAT_NAMES[LANG][spec.pat] || spec.pat;
