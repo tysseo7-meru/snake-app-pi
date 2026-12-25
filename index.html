@@ -198,7 +198,7 @@
 "use strict";
 // ---------------- world constants ----------------
 const ARENA_R = 2200;            // arena radius (world units)
-const BUILD_V = 198;              // bump together with every publish; the update check below compares against the served page
+const BUILD_V = 199;              // bump together with every publish; the update check below compares against the served page
 const ORB_COUNT = 2600; // food doubled again (2026-11-10)
 const BOT_COUNT = 19; // 20 snakes in total, player included
 const BASE_SPEED = 2.35, BOOST_SPEED = 4.35;
@@ -771,9 +771,55 @@ function buildSprites(color, spec) {
           g.beginPath(); g.fillStyle = '#000080'; g.arc(48, 49.5, 2.2, 0, 6.29); g.fill(); },
         us: (g) => { stripes(g);
           g.fillStyle = '#3c3b6e'; g.fillRect(-2, -2, 46, 100 * 7 / 13);
-          for (let r = 0; r < 5; r++) for (let c = 0; c < 6; c++) star(g, 4 + c * 7.4, 5 + r * 10.4, 2.6, '#ffffff'); }
+          for (let r = 0; r < 5; r++) for (let c = 0; c < 6; c++) star(g, 4 + c * 7.4, 5 + r * 10.4, 2.6, '#ffffff'); },
+        hk: (g) => { g.fillStyle = '#de2910'; g.fillRect(-2, -2, 100, 100);
+          // white bauhinia: five petals around the centre, each with a small red star
+          for (let i = 0; i < 5; i++) { const a = -Math.PI / 2 + i * 2 * Math.PI / 5;
+            g.save(); g.translate(48, 48); g.rotate(a);
+            g.beginPath(); g.fillStyle = '#ffffff';
+            g.moveTo(0, -4); g.bezierCurveTo(13, -12, 15, -28, 4, -36);
+            g.bezierCurveTo(0, -38, -4, -36, -7, -30);
+            g.bezierCurveTo(-12, -18, -8, -8, 0, -4); g.closePath(); g.fill();
+            star(g, 1, -24, 4.2, '#de2910');
+            g.restore(); } },
+        eg: (g) => { g.fillStyle = '#ce1126'; g.fillRect(-2, -2, 100, 35);
+          g.fillStyle = '#ffffff'; g.fillRect(-2, 33, 100, 33);
+          g.fillStyle = '#000000'; g.fillRect(-2, 66, 100, 34);
+          // simplified gold Eagle of Saladin in the centre band
+          g.fillStyle = '#c09300'; g.strokeStyle = '#c09300';
+          g.beginPath(); // body
+          g.moveTo(43, 40); g.lineTo(53, 40); g.lineTo(54, 56); g.lineTo(42, 56); g.closePath(); g.fill();
+          g.beginPath(); g.arc(48, 37, 4.4, 0, 6.29); g.fill(); // head
+          g.lineWidth = 3.2; g.lineCap = 'round';
+          for (const sd of [-1, 1]) { g.beginPath(); // raised wings
+            g.moveTo(48 + sd * 4, 44); g.quadraticCurveTo(48 + sd * 15, 38, 48 + sd * 17, 30); g.stroke(); }
+          g.fillRect(39, 56, 18, 3.4); }, // base
+        id: (g) => { g.fillStyle = '#e70011'; g.fillRect(-2, -2, 100, 50);
+          g.fillStyle = '#ffffff'; g.fillRect(-2, 48, 100, 52); },
+        ng: (g) => { g.fillStyle = '#008751'; g.fillRect(-2, -2, 35, 100);
+          g.fillStyle = '#ffffff'; g.fillRect(33, -2, 33, 100);
+          g.fillStyle = '#008751'; g.fillRect(66, -2, 34, 100); }
       };
-      const bead2 = spec.flag === 'us' ? beadCanvas('#ffffff', 1, stripes) : beadCanvas(spec.color2 || '#ffffff', 1);
+      const pyramid = (g) => { // エジプト bead 2: pyramid in the desert
+        const sky = g.createLinearGradient(0, 0, 0, 96);
+        sky.addColorStop(0, '#f7d774'); sky.addColorStop(0.62, '#f2b04e'); sky.addColorStop(1, '#e08a3c');
+        g.fillStyle = sky; g.fillRect(-2, -2, 100, 100);
+        g.beginPath(); g.fillStyle = '#fff3c4'; g.arc(74, 22, 9, 0, 6.29); g.fill(); // sun
+        g.beginPath(); g.fillStyle = '#d9a441'; // main pyramid, lit face
+        g.moveTo(48, 30); g.lineTo(14, 82); g.lineTo(48, 82); g.closePath(); g.fill();
+        g.beginPath(); g.fillStyle = '#a8742a'; // shaded face
+        g.moveTo(48, 30); g.lineTo(48, 82); g.lineTo(84, 82); g.closePath(); g.fill();
+        g.strokeStyle = 'rgba(120,78,20,0.45)'; g.lineWidth = 1.4;
+        for (let i = 1; i < 5; i++) { const y = 30 + i * 10.4, w = i * 7.2;
+          g.beginPath(); g.moveTo(48 - w, y); g.lineTo(48 + w, y); g.stroke(); }
+        g.fillStyle = '#c98f36'; g.fillRect(-2, 82, 100, 16); }; // sand
+      // bead 2: America stripes / Egypt pyramid / Indonesia flag flipped top-bottom (white over red) /
+      // Nigeria flag mirrored left-right (the green-white-green design is symmetric, so it looks the same)
+      const bead2 = spec.flag === 'us' ? beadCanvas('#ffffff', 1, stripes)
+        : spec.flag === 'eg' ? beadCanvas('#f2b04e', 1, pyramid)
+        : spec.flag === 'id' ? beadCanvas('#ffffff', 1, (g) => { g.save(); g.translate(0, 96); g.scale(1, -1); flagDraw.id(g); g.restore(); })
+        : spec.flag === 'ng' ? beadCanvas('#008751', 1, (g) => { g.save(); g.translate(96, 0); g.scale(-1, 1); flagDraw.ng(g); g.restore(); })
+        : beadCanvas(spec.color2 || '#ffffff', 1);
       list = [beadCanvas(color, 1, flagDraw[spec.flag]), bead2];
       break; }
     case 'muzan': { // むざん: white hat bead with a black band + black bead with wavy hair strands and a red eye, alternating
@@ -898,7 +944,7 @@ function skinSpritesFor(id) {
 // IDs 0-11 are the free patterns. ID 12 is a designed pattern (black with a
 // gold stripe). IDs 13-999 are generated deterministically from the ID, so
 // every client renders the same catalog from the ID alone.
-const SKIN_TOTAL = 1567, SKIN_FREE = 12, SKIN_REWARD_ID = 12;
+const SKIN_TOTAL = 1571, SKIN_FREE = 12, SKIN_REWARD_ID = 12;
 const TOKAGE_FACE_IMG = new Image(); // とかげ bead 1 uses Akira's original picture (2026-12-12)
 TOKAGE_FACE_IMG.onload = () => { if (typeof skinSpriteCache2 !== 'undefined') skinSpriteCache2.delete(1560); };
 const OUJA_IMG = new Image(); // 王者 bead 1 uses Akira's original picture (2026-12-13)
@@ -959,6 +1005,10 @@ function skinSpec(id) {
     else if (k === 564) spec = { color: '#ffffff', pat: 'flag', flag: 'kr', accent: '#cd2e3a', color2: '#ffffff' }; // カンコク: flag + white bead
     else if (k === 565) spec = { color: '#ff9933', pat: 'flag', flag: 'in', accent: '#138808', color2: '#ff9933' }; // インド: flag + orange bead
     else if (k === 566) spec = { color: '#b22234', pat: 'flag', flag: 'us', accent: '#3c3b6e', color2: '#ffffff' }; // アメリカ: flag + red-white stripes bead
+    else if (k === 567) spec = { color: '#de2910', pat: 'flag', flag: 'hk', accent: '#ffffff', color2: '#de2910' }; // ホンコン: flag + red bead
+    else if (k === 568) spec = { color: '#ce1126', pat: 'flag', flag: 'eg', accent: '#c09300', color2: '#f2b04e' }; // エジプト: flag + pyramid bead
+    else if (k === 569) spec = { color: '#e70011', pat: 'flag', flag: 'id', accent: '#ffffff', color2: '#ffffff' }; // インドネシア: flag + top-bottom flipped flag bead
+    else if (k === 570) spec = { color: '#008751', pat: 'flag', flag: 'ng', accent: '#ffffff', color2: '#008751' }; // ナイジェリア: flag + left-right mirrored flag bead
     else { // cross sets: gold/silver/gray/white x the 9 hues, and the 9 hues x gold/silver/gray/white
       const hues = [0, 30, 55, 85, 130, 178, 222, 272, 318];
       const tones = [
@@ -1116,6 +1166,10 @@ function skinName(id) {
   if (id === 1564) return LANG === 'ja' ? 'カンコク' : 'Korea';
   if (id === 1565) return LANG === 'ja' ? 'インド' : 'India';
   if (id === 1566) return LANG === 'ja' ? 'アメリカ' : 'America';
+  if (id === 1567) return LANG === 'ja' ? 'ホンコン' : 'Hong Kong';
+  if (id === 1568) return LANG === 'ja' ? 'エジプト' : 'Egypt';
+  if (id === 1569) return LANG === 'ja' ? 'インドネシア' : 'Indonesia';
+  if (id === 1570) return LANG === 'ja' ? 'ナイジェリア' : 'Nigeria';
   const spec = skinSpec(id);
   if (spec.pat === 'rainbow') return LANG === 'ja' ? '虹色' : 'Rainbow';
   const pat = SKIN_PAT_NAMES[LANG][spec.pat] || spec.pat;
