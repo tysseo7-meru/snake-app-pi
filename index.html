@@ -198,7 +198,7 @@
 "use strict";
 // ---------------- world constants ----------------
 const ARENA_R = 2200;            // arena radius (world units)
-const BUILD_V = 201;              // bump together with every publish; the update check below compares against the served page
+const BUILD_V = 202;              // bump together with every publish; the update check below compares against the served page
 const ORB_COUNT = 2600; // food doubled again (2026-11-10)
 const BOT_COUNT = 19; // 20 snakes in total, player included
 const BASE_SPEED = 2.35, BOOST_SPEED = 4.35;
@@ -815,14 +815,17 @@ function buildSprites(color, spec) {
         g.fillStyle = '#c98f36'; g.fillRect(-2, 82, 100, 16); }; // sand
       // bead 2: America stripes / Egypt pyramid / Indonesia flag flipped top-bottom (white over red) /
       // Nigeria flag rotated 90 degrees clockwise (green-white-green vertical stripes become horizontal)
-      const bead2 = spec.flag === 'us' ? beadCanvas('#ffffff', 1, stripes)
-        : spec.flag === 'eg' ? beadCanvas('#f2b04e', 1, (g) => { g.save(); g.translate(96, 0); g.rotate(Math.PI / 2); pyramid(g); g.restore(); })
-        : spec.flag === 'id' ? beadCanvas('#ffffff', 1, (g) => { g.save(); g.translate(0, 96); g.scale(1, -1); flagDraw.id(g); g.restore(); })
-        : spec.flag === 'ng' ? beadCanvas('#008751', 1, (g) => { g.save(); g.translate(96, 0); g.rotate(Math.PI / 2); flagDraw.ng(g); g.restore(); })
-        : beadCanvas(spec.color2 || '#ffffff', 1);
-      const bead1 = spec.flag === 'eg'
-        ? beadCanvas(color, 1, (g) => { g.save(); g.translate(96, 0); g.rotate(Math.PI / 2); flagDraw.eg(g); g.restore(); })
-        : beadCanvas(color, 1, flagDraw[spec.flag]);
+      // Korea, India, America, Indonesia and Egypt: both beads rotated 90 degrees clockwise (Akira, 2026-12-25)
+      const rotR = (fn) => (g) => { g.save(); g.translate(96, 0); g.rotate(Math.PI / 2); fn(g); g.restore(); };
+      const rotBoth = ['kr', 'in', 'us', 'id', 'eg'].includes(spec.flag);
+      const plain2 = (g) => { g.fillStyle = spec.color2 || '#ffffff'; g.fillRect(-2, -2, 100, 100); };
+      const bead2draw = spec.flag === 'us' ? stripes
+        : spec.flag === 'eg' ? pyramid
+        : spec.flag === 'id' ? (g) => { g.save(); g.translate(0, 96); g.scale(1, -1); flagDraw.id(g); g.restore(); }
+        : spec.flag === 'ng' ? rotR(flagDraw.ng)
+        : plain2;
+      const bead2 = beadCanvas(spec.flag === 'eg' ? '#f2b04e' : (spec.color2 || '#ffffff'), 1, rotBoth ? rotR(bead2draw) : bead2draw);
+      const bead1 = beadCanvas(color, 1, rotBoth ? rotR(flagDraw[spec.flag]) : flagDraw[spec.flag]);
       list = [bead1, bead2];
       break; }
     case 'muzan': { // むざん: white hat bead with a black band + black bead with wavy hair strands and a red eye, alternating
