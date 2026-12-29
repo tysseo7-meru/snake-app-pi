@@ -21,7 +21,7 @@
 <body>
 <p style="text-align:center;margin:10px 0 14px"><a href="../scores-distribution.html" style="display:inline-block;padding:6px 16px;margin:0 4px;border-radius:999px;border:1px solid #3a4670;text-decoration:none;background:#121830;color:#cdd8f8">通常部屋</a><a href="scores-distribution.html" style="display:inline-block;padding:6px 16px;margin:0 4px;border-radius:999px;border:1px solid #3a4670;text-decoration:none;background:#2b6fe0;color:#fff">壁なし部屋</a><a href="../total/scores-distribution.html" style="display:inline-block;padding:6px 16px;margin:0 4px;border-radius:999px;border:1px solid #3a4670;text-decoration:none;background:#121830;color:#cdd8f8">トータル</a></p>
 <h1>Snake Park 1ゲームごとのスコア分布</h1>
-<p class="sub">集計時点：2026年12月29日 00:01 JST ／ 点数の付いたゲーム 250件（全 314件のうち）／ 対象期間 12月13日 06:59〜12月27日 21:29 JST</p>
+<p class="sub">集計時点：2026年12月30日 00:01 JST ／ 点数の付いたゲーム 250件（全 321件のうち）／ 対象期間 12月13日 06:59〜12月27日 21:29 JST</p>
 <h2>全体の分布</h2>
 <div class="wrap"><canvas id="chartAll"></canvas></div>
 <p class="note">中央値 48点、平均 12,431点、最大 534,690点。100点未満のゲームが 144件（57.6%）と半数以上で、ほとんどのゲームは早めに終わり、たまに大きく伸びるゲームがある形です。</p>
@@ -75,7 +75,7 @@ new Chart(document.getElementById('chartTop3'), {
   type: 'bar',
   data: {
     labels: ["0〜99", "100〜499", "500〜999", "1,000〜2,499", "2,500〜4,999", "5,000〜9,999", "10,000〜24,999", "25,000〜49,999", "50,000〜99,999", "100,000〜"],
-    datasets: [{"label": "hksk7050（170ゲーム）", "data": [101, 20, 8, 6, 6, 3, 9, 2, 5, 10], "backgroundColor": "hsl(0, 70%, 45%)", "borderColor": "hsl(0, 70%, 45%)"}, {"label": "peerexo20（49ゲーム）", "data": [31, 8, 2, 3, 2, 0, 1, 1, 1, 0], "backgroundColor": "hsl(120, 70%, 45%)", "borderColor": "hsl(120, 70%, 45%)"}, {"label": "rakutochu（6ゲーム）", "data": [0, 5, 0, 1, 0, 0, 0, 0, 0, 0], "backgroundColor": "hsl(240, 70%, 45%)", "borderColor": "hsl(240, 70%, 45%)"}]
+    datasets: [{"label": "hksk7050（170ゲーム）", "data": [101, 20, 8, 6, 6, 3, 9, 2, 5, 10], "backgroundColor": "hsl(0, 70%, 45%)", "borderColor": "hsl(0, 70%, 45%)"}, {"label": "peerexo20（49ゲーム）", "data": [31, 8, 2, 3, 2, 0, 1, 1, 1, 0], "backgroundColor": "hsl(120, 70%, 45%)", "borderColor": "hsl(120, 70%, 45%)"}, {"label": "Sonalsharma71（5ゲーム）", "data": [1, 0, 1, 0, 0, 0, 1, 0, 2, 0], "backgroundColor": "hsl(240, 70%, 45%)", "borderColor": "hsl(240, 70%, 45%)"}]
   },
   options: {
     responsive: true, maintainAspectRatio: false,
