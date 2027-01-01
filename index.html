@@ -198,7 +198,7 @@
 "use strict";
 // ---------------- world constants ----------------
 const ARENA_R = 2200;            // arena radius (world units)
-const BUILD_V = 206;              // bump together with every publish; the update check below compares against the served page
+const BUILD_V = 207;              // bump together with every publish; the update check below compares against the served page
 const ORB_COUNT = 2600; // food doubled again (2026-11-10)
 const BOT_COUNT = 19; // 20 snakes in total, player included
 const BASE_SPEED = 2.35, BOOST_SPEED = 4.35;
@@ -2666,10 +2666,10 @@ async function piBoot() {
   // watchdog. The normal flow continues untouched; the hint never blocks.
   if (!/PiBrowser/i.test(navigator.userAgent || '')) {
     const hint = document.getElementById('piHint');
-    if (hint) { hint.innerHTML = esc(T('piHint')) + '<br><a href="https://snakeparkmocovs3958.pinet.com" style="color:#7ab8ff">snakeparkmocovs3958.pinet.com</a>'; hint.classList.remove('hidden'); }
+    if (hint) { hint.innerHTML = esc(T('piHint')) + '<br><a href="https://snakemoco8166.pinet.com" style="color:#7ab8ff">snakemoco8166.pinet.com</a>'; hint.classList.remove('hidden'); }
   }
   let done = false;
-  const fail = () => { if (done) return; done = true; const el = document.getElementById('piStatus'); if (el) el.innerHTML = esc(T('piNg')) + '<br><a href="https://snakeparkmocovs3958.pinet.com" style="color:#7ab8ff">snakeparkmocovs3958.pinet.com</a>'; startSync(); };
+  const fail = () => { if (done) return; done = true; const el = document.getElementById('piStatus'); if (el) el.innerHTML = esc(T('piNg')) + '<br><a href="https://snakemoco8166.pinet.com" style="color:#7ab8ff">snakemoco8166.pinet.com</a>'; startSync(); };
   const watchdog = setTimeout(fail, 60000); // authenticate/exchange may never answer (e.g. opened outside Pi Browser)
   try {
     if (!window.Pi || typeof Pi.init !== 'function' || typeof Pi.authenticate !== 'function') { clearTimeout(watchdog); fail(); return; }
